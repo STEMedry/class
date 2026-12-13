@@ -1,0 +1,4069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Gear Train Simulation - STEM Learning Lab</title>
+  <style>
+    :root {
+      --bg-app: #f0f4f8;
+      --panel-bg: #ffffff;
+      --border: #d8e0e8;
+      --primary: #1e88e5;
+      --primary-dark: #1565c0;
+      --accent: #ff9800;
+      --success: #2e7d32;
+      --danger: #d32f2f;
+      --text: #263238;
+      --muted: #607d8b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, 'Microsoft JhengHei', Helvetica, Arial, sans-serif; }
+    body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-app); color: var(--text); }
+
+    /* Top TinkerCAD-like Toolbar */
+    header {
+      height: 54px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 30;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+      gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: #1a237e; white-space: nowrap; }
+    .brand-badge {
+      background: linear-gradient(135deg, #1e88e5, #00acc1);
+      color: white; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 800;
+    }
+    .toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #f5f7fa; border-color: #b0bec5; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-toggle-on { background: #0288d1 !important; color: #fff !important; border-color: #0277bd !important; }
+    .btn-toggle-on:hover { background: #0277bd !important; }
+    .btn-danger { color: var(--danger); border-color: #ffcdd2; }
+    .btn-danger:hover { background: #ffebee; }
+    .btn-power {
+      background: #cfd8dc; color: #37474f; border: none; min-width: 105px; justify-content: center;
+    }
+    .btn-power.on { background: #43a047; color: #fff; box-shadow: 0 0 10px rgba(67,160,71,0.4); }
+    .btn-lang {
+      background: #2e7d32; color: #fff; border: none; padding: 6px 10px; font-weight: 700;
+    }
+    .btn-lang:hover { background: #1b5e20; }
+
+    select.preset-select {
+      padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border);
+      font-size: 12px; font-weight: 600; color: var(--text); background: #fff; cursor: pointer;
+      max-width: 180px;
+    }
+
+    /* Dropdown Menus in Top Bar */
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 175px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+      padding: 5px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 60;
+    }
+    .dropdown-menu.open { display: flex; }
+    .dropdown-item-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .dropdown-item {
+      width: 100%;
+      border: 1px solid transparent;
+      background: #fff;
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .dropdown-item:hover { background: #f1f5f9; }
+
+    /* Transparency Slider Bar on the Right-Hand Side of Transparency Button */
+    .transp-popover {
+      position: absolute;
+      top: 0;
+      left: calc(100% + 6px);
+      background: rgba(255,255,255,0.98);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+      z-index: 65;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .transp-popover.show { display: flex; }
+    .transp-popover input[type="range"] { width: 95px; cursor: pointer; }
+
+    /* Main Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Tool Menu (Condensed by default) */
+    .left-palette {
+      width: 210px;
+      background: var(--panel-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      transition: width 0.2s ease;
+      overflow: hidden;
+    }
+    .left-palette.collapsed {
+      width: 44px;
+    }
+    .left-toggle-btn {
+      width: 100%;
+      padding: 10px 10px;
+      background: #f8fafc;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: left;
+      gap: 6px;
+    }
+    .left-toggle-btn:hover { background: #e3f2fd; color: var(--primary); }
+    .left-palette.collapsed .left-toggle-btn {
+      height: 100%;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 4px;
+      border-bottom: none;
+      gap: 10px;
+    }
+    .left-palette.collapsed .left-title-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform: rotate(180deg);
+      white-space: nowrap;
+    }
+    body.lang-zh .left-palette.collapsed .left-title-text,
+    body.lang-zh .right-panel.collapsed .analysis-title-text {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      transform: none;
+    }
+    .left-palette.collapsed .left-palette-content {
+      display: none;
+    }
+    .left-palette-content {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .palette-header {
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .palette-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px;
+    }
+    .part-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .part-card:hover {
+      border-color: var(--primary);
+      background: #e3f2fd;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(30,136,229,0.15);
+    }
+    .part-icon {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+    .part-label { font-size: 12px; font-weight: 700; color: var(--text); }
+    .part-sub { font-size: 10px; color: var(--muted); }
+
+    /* Center 3D Canvas */
+    .viewport-wrap {
+      flex: 1;
+      position: relative;
+      background: #e9f1f7;
+      overflow: hidden;
+    }
+    #canvas-container { width: 100%; height: 100%; cursor: grab; }
+    #canvas-container:active { cursor: grabbing; }
+
+    /* ViewCube / Orientation Controls */
+    .view-controls {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .view-btn {
+      border: none; background: transparent; padding: 5px 10px; font-size: 11px;
+      font-weight: 700; color: var(--text); border-radius: 4px; cursor: pointer; text-align: center;
+    }
+    .view-btn:hover { background: #e3f2fd; color: var(--primary); }
+
+    /* Slow Motion Bar */
+    .slowmo-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      z-index: 14;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .slowmo-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .slowmo-btn:hover { background: #e3f2fd; border-color: var(--primary); }
+    .slowmo-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .slowmo-bar input[type="range"] { width: 80px; cursor: pointer; }
+
+    /* EdUHK Attribution Badge (Lower-Right Corner) */
+    .credit-badge {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 14;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      padding: 6px 10px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    .credit-logo {
+      height: 32px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+    .credit-text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.2;
+    }
+    .credit-author {
+      font-family: 'Arial Black', Arial, sans-serif;
+      font-weight: 900;
+      font-size: 12px;
+      color: #ffffff;
+      text-decoration: none;
+    }
+    .credit-author:hover { text-decoration: underline; }
+    .credit-unit {
+      font-family: 'Arial Black', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 9.5px;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    /* Floating Inspector (TinkerCAD style) */
+    .inspector {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 274px;
+      max-height: calc(100vh - 125px);
+      overflow-y: auto;
+      background: rgba(255,255,255,0.96);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      display: none;
+      z-index: 15;
+    }
+    .inspector.active { display: block; }
+    .inspector-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .type-badge {
+      display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 800; text-transform: uppercase; margin-right: 4px;
+    }
+    .badge-gear { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+    .badge-axis { background: #e1f5fe; color: #0277bd; border: 1px solid #81d4fa; }
+    .badge-sys  { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+    .gear-switch-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+    .gear-switch-btn {
+      padding: 4px 8px; font-size: 11px; font-weight: 700; border: 1px solid var(--border);
+      border-radius: 5px; background: #f8fafc; cursor: pointer; color: var(--text);
+    }
+    .gear-switch-btn:hover { background: #fff3e0; border-color: #fb8c00; }
+    .gear-switch-btn.active { background: #ff9100; color: #fff; border-color: #ef6c00; }
+
+    .layer-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 8px 0; }
+    .layer-btn {
+      padding: 5px 4px; font-size: 11.5px; font-weight: 700; border: 1px solid var(--border);
+      border-radius: 5px; background: #fff; cursor: pointer;
+    }
+    .layer-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .insp-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .rot-xyz-grid { display: grid; grid-template-columns: 32px 1fr 1fr; gap: 4px; align-items: center; margin-top: 6px; }
+    .rot-axis-lbl { font-weight: 800; font-size: 11.5px; color: #37474f; text-align: center; }
+
+    .color-swatches { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; align-items: center; }
+    .swatch {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #b0bec5; cursor: pointer; transition: transform 0.1s;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active { box-shadow: 0 0 0 2px var(--primary); }
+
+    .height-row {
+      display: flex; align-items: center; gap: 5px; margin: 6px 0;
+      background: #f8fafc; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border);
+    }
+    .height-row input[type="range"] { flex: 1; cursor: pointer; min-width: 60px; }
+
+    /* Snap Status Toast */
+    .snap-badge {
+      position: absolute;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(38, 50, 56, 0.88);
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 25;
+    }
+    .snap-badge.show { opacity: 1; }
+
+    /* Right-Hand Side Analysis Table (Condensed by default) */
+    .right-panel {
+      width: 395px;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      transition: width 0.2s ease;
+      overflow: hidden;
+    }
+    .right-panel.collapsed { width: 44px; }
+    .analysis-toggle-btn {
+      width: 100%;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+    .analysis-toggle-btn:hover { background: #e3f2fd; color: var(--primary); }
+
+    .right-panel.collapsed .analysis-toggle-btn {
+      height: 100%;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 4px;
+      border-bottom: none;
+      gap: 10px;
+    }
+    .right-panel.collapsed .analysis-title-text {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform: rotate(180deg);
+      white-space: nowrap;
+    }
+    .right-panel.collapsed .analysis-content { display: none; }
+    .analysis-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    .status-banner {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .status-pill { padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+    .pill-off { background: #eceff1; color: #546e7a; }
+    .pill-on { background: #e8f5e9; color: #2e7d32; }
+    .pill-jam { background: #ffebee; color: #c62828; }
+
+    .table-wrap { flex: 1; overflow-y: auto; padding: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      background: #f1f5f9; color: #475569; font-weight: 700; text-align: left;
+      padding: 8px 6px; border-bottom: 2px solid var(--border); position: sticky; top: 0;
+    }
+    td { padding: 8px 6px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+    tr:hover td { background: #f8fbff; }
+    .gear-tag {
+      display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: 700;
+      background: #e3f2fd; color: #1565c0; font-size: 11px;
+    }
+    .compound-tag {
+      display: inline-block; padding: 1px 5px; border-radius: 4px; background: #fff3e0;
+      color: #e65100; font-size: 10px; font-weight: 700;
+    }
+    .rel-tag {
+      display: inline-block; padding: 2px 6px; border-radius: 4px; background: #e8f5e9;
+      color: #2e7d32; font-weight: 800; font-size: 11px;
+    }
+    .dir-cw { color: #1565c0; font-weight: 700; }
+    .dir-ccw { color: #d84315; font-weight: 700; }
+
+    .summary-card {
+      padding: 12px 14px; background: #f8fafc; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .summary-item { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .summary-label { font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .summary-val { font-size: 15px; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+    .empty-msg { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 70;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #1a237e;
+    }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .modal-footer {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .builder-table select {
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 12px;
+      background: #fff;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-weight: 700; font-size: 12px; margin-bottom: 4px; color: #37474f; }
+    .form-group input {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+    }
+
+    /* Floating Draggable Learning Summary Box (Right-Hand Side) */
+    .summary-floating {
+      position: fixed;
+      top: 66px;
+      right: 54px;
+      width: 390px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 90px);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 45;
+    }
+    .summary-floating.show { display: flex; }
+    .summary-drag-header {
+      padding: 11px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: #1a237e;
+      cursor: move;
+      user-select: none;
+    }
+    .edu-section {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .edu-section h4 {
+      font-size: 13px;
+      color: #1565c0;
+      margin-bottom: 5px;
+    }
+    .edu-formula {
+      background: #eef2f6;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      margin-top: 6px;
+      color: #1e293b;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-badge">3D LAB</span>
+      <span id="uiTitle">Gear Train Simulator</span>
+    </div>
+
+    <div class="toolbar-group">
+      <select class="preset-select" id="presetSelect">
+        <option value="" id="optDefault">-- Load Example --</option>
+        <option value="simple" id="optSimple">Simple (10T → 30T)</option>
+        <option value="idler" id="optIdler">Idler (15T → 20T → 30T)</option>
+        <option value="compound" id="optCompound">Compound (10T→30T + 10T→40T)</option>
+        <option value="perpendicular" id="optPerp">Perpendicular 90° (20T ↔ 30T)</option>
+      </select>
+
+      <!-- Assistant Dropdown: Train Builder & Learning Summary -->
+      <div class="dropdown">
+        <button class="btn" id="btnAssistant" onclick="toggleDropdown('menuAssistant', event)">🤖 Assistant ▾</button>
+        <div class="dropdown-menu" id="menuAssistant">
+          <button class="dropdown-item" id="btnAutoBuild" onclick="closeAllDropdowns(); openBuilderModal()">⚙ Train Builder</button>
+          <button class="dropdown-item" id="btnEduSummary" onclick="closeAllDropdowns(); openSummaryModal()">💡 Learning Summary</button>
+        </div>
+      </div>
+
+      <!-- File Dropdown: Export & Import -->
+      <div class="dropdown">
+        <button class="btn" id="btnFile" onclick="toggleDropdown('menuFile', event)">📁 File ▾</button>
+        <div class="dropdown-menu" id="menuFile">
+          <button class="dropdown-item" id="btnExport" onclick="closeAllDropdowns(); exportDesign()">💾 Export</button>
+          <button class="dropdown-item" id="btnImport" onclick="closeAllDropdowns(); document.getElementById('importFileInput').click()">📂 Import</button>
+        </div>
+      </div>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" onchange="importDesign(event)" />
+
+      <!-- Display Dropdown: Labels, Transparency (+ right-hand slider), Relative Speed, Auto-Orbit 360 -->
+      <div class="dropdown">
+        <button class="btn" id="btnDisplay" onclick="toggleDropdown('menuDisplay', event)">🖥 Display ▾</button>
+        <div class="dropdown-menu" id="menuDisplay">
+          <button class="dropdown-item" id="btnLabels" onclick="toggleLabels()">🏷 Labels</button>
+          <div class="dropdown-item-wrap">
+            <button class="dropdown-item" id="btnTransparent" onclick="toggleTransparent(event)">👁 Transparency</button>
+            <div class="transp-popover" id="transpPopover" onclick="event.stopPropagation()">
+              <span id="lblTranspValTitle">Transparency:</span>
+              <input type="range" id="transpSlider" min="10" max="50" step="5" value="40" oninput="setTransparencyPercent(this.value)" />
+              <span id="transpPercentVal" style="color:#1565c0; min-width:34px;">40%</span>
+            </div>
+          </div>
+          <button class="dropdown-item" id="btnRelSpeed" onclick="toggleRelSpeed()">⚡ Relative Speed</button>
+          <button class="dropdown-item" id="btnAutoOrbit" onclick="toggleAutoOrbit()">🔄 Auto-Orbit 360°</button>
+        </div>
+      </div>
+
+      <button class="btn btn-power" id="btnPower" onclick="togglePower()">⚡ Motor: OFF</button>
+      <button class="btn" id="btnDir" onclick="toggleMotorDir()">↻ CW (60 RPM)</button>
+      <button class="btn btn-danger" id="btnClear" onclick="promptClearWorkplane()">🗑 Clear</button>
+      <button class="btn btn-lang" id="btnLang" onclick="toggleLanguage()">繁體中文</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Tool Menu (Condensed by default) -->
+    <aside class="left-palette collapsed" id="leftPalette">
+      <button class="left-toggle-btn" onclick="toggleLeftPalette()" title="Gear (Kit Parts) & Axes & Power">
+        <span class="left-title-text" id="hdrLeftPalette">Gear (Kit Parts) &amp; Axes &amp; Power</span>
+        <span id="leftArrow" style="font-size:11px; color:#1e88e5;">▶</span>
+      </button>
+
+      <div class="left-palette-content">
+        <div class="palette-header" id="hdrGears">Gears (Kit Parts)</div>
+        <div class="palette-grid" id="gearPalette"></div>
+
+        <div class="palette-header" id="hdrAxesPower">Axes & Power</div>
+        <div class="palette-grid">
+          <div class="part-card" onclick="spawnAxis()">
+            <div class="part-icon">
+              <svg width="28" height="28" viewBox="0 0 28 28">
+                <ellipse cx="14" cy="23" rx="10" ry="3" fill="#90a4ae"/>
+                <rect x="11" y="4" width="6" height="19" rx="1" fill="#455a64"/>
+              </svg>
+            </div>
+            <div class="part-label" id="lblAxis">Axis (Shaft)</div>
+            <div class="part-sub" id="subAxis">6 Gear Layers</div>
+          </div>
+
+          <div class="part-card" onclick="spawnMotor()">
+            <div class="part-icon">
+              <svg width="30" height="28" viewBox="0 0 30 28">
+                <rect x="4" y="6" width="22" height="16" rx="3" fill="#1e88e5"/>
+                <rect x="10" y="2" width="10" height="4" fill="#ffb300"/>
+                <circle cx="15" cy="14" r="4" fill="#e3f2fd"/>
+              </svg>
+            </div>
+            <div class="part-label" id="lblMotor">Motor</div>
+            <div class="part-sub" id="subMotor">60 RPM Drive</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center 3D Viewport -->
+    <main class="viewport-wrap">
+      <div id="canvas-container"></div>
+
+      <div class="view-controls">
+        <button class="view-btn" id="btnViewIso" onclick="setCameraView('iso')">ISO</button>
+        <button class="view-btn" id="btnViewTop" onclick="setCameraView('top')">TOP</button>
+        <button class="view-btn" id="btnViewFront" onclick="setCameraView('front')">FRONT</button>
+      </div>
+
+      <!-- Slow Motion Bar -->
+      <div class="slowmo-bar">
+        <span id="lblSlowMo">⏱ Speed:</span>
+        <button class="slowmo-btn" onclick="setSimSpeed(0.1)">0.1x</button>
+        <button class="slowmo-btn" onclick="setSimSpeed(0.2)">0.2x</button>
+        <button class="slowmo-btn" onclick="setSimSpeed(0.5)">0.5x</button>
+        <button class="slowmo-btn active" onclick="setSimSpeed(1.0)">1x</button>
+        <button class="slowmo-btn" onclick="setSimSpeed(2.0)">2x</button>
+        <input type="range" id="slowMoSlider" min="0.1" max="2.0" step="0.1" value="1.0" oninput="setSimSpeed(this.value)" />
+        <span id="slowMoVal" style="min-width:34px; text-align:right; color:#1565c0;">1.0x</span>
+      </div>
+
+      <!-- EdUHK Attribution Badge (Lower-Right Corner) -->
+      <div class="credit-badge">
+        <img src="EdUHK.png" alt="EdUHK" class="credit-logo" onerror="this.style.display='none'" />
+        <div class="credit-text">
+          <a href="https://repository.eduhk.hk/en/persons/chung-yiu-richard-yeung/" target="_blank" rel="noopener noreferrer" class="credit-author">Richard C. Y. YEUNG, EdUHK</a>
+          <span class="credit-unit">Academy for Education Development and Innovation</span>
+        </div>
+      </div>
+
+      <div class="inspector" id="inspector">
+        <div class="inspector-title">
+          <span id="inspTitle">Selected Part</span>
+          <button class="btn btn-danger" id="btnInspDel" style="padding:2px 7px;font-size:11px;" onclick="deleteSelected()">Delete</button>
+        </div>
+        <div id="inspBody" style="font-size:12px; color:#546e7a;"></div>
+      </div>
+
+      <div class="snap-badge" id="snapBadge">Magnetic Snap!</div>
+    </main>
+
+    <!-- Right-Hand Side Gear Ratio & Speed Table (Condensed by default) -->
+    <aside class="right-panel collapsed" id="rightPanel">
+      <button class="analysis-toggle-btn" onclick="toggleAnalysisPanel()" title="Toggle Gear Train Analysis">
+        <span class="analysis-title-text" id="hdrAnalysis">📊 Gear Train Analysis</span>
+        <span id="analysisArrow" style="font-size:11px; color:#1e88e5;">◀</span>
+      </button>
+
+      <div class="analysis-content">
+        <div class="status-banner">
+          <span id="lblMotorStatus">Motor Status:</span>
+          <span class="status-pill pill-off" id="statusPill">STOPPED (OFF)</span>
+        </div>
+
+        <div class="table-wrap" id="tableWrap"></div>
+
+        <div class="summary-card">
+          <div class="summary-item">
+            <div class="summary-label" id="lblSumRatio">Overall Gear Ratio</div>
+            <div class="summary-val" id="sumRatio">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label" id="lblSumOutput">Final Output Speed</div>
+            <div class="summary-val" id="sumOutput">—</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Train Builder Modal -->
+  <div class="modal-backdrop" id="builderModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="builderTitle">⚙ Train Builder (Max 10 Gears)</span>
+        <button class="btn" onclick="closeBuilderModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="builderDesc" style="margin-bottom:10px; color:#475569;"></p>
+        <table class="builder-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th id="thBType">Gear Type</th>
+              <th id="thBAxis">Axis Placement</th>
+              <th id="thBLevel">Level</th>
+              <th id="thBMotor">Motor</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="builderTbody"></tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnAddBuilderRow" onclick="addBuilderRow()">+ Add Gear (Max 10)</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="btnBuilderCancel" onclick="closeBuilderModal()">Cancel</button>
+          <button class="btn btn-primary" id="btnBuilderGen" onclick="generateTrainFromTable()">Generate Gear Train</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Name Modal for PDF Download -->
+  <div class="modal-backdrop" id="studentNameModal">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-header">
+        <span id="stuModalTitle">Student Information / 學生資料</span>
+        <button class="btn" onclick="closeStudentNameModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="stuNameEn" id="lblStuEn">Student Name (English):</label>
+          <input type="text" id="stuNameEn" placeholder="e.g. Chan Tai Man" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="stuNameZh" id="lblStuZh">Student Name (Chinese) / 中文姓名:</label>
+          <input type="text" id="stuNameZh" placeholder="例如：陳大文" />
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button class="btn" id="btnStuCancel" onclick="closeStudentNameModal()">Cancel</button>
+        <button class="btn btn-primary" id="btnStuConfirm" onclick="confirmStudentDownload()">⬇ Download PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear Confirmation Modal -->
+  <div class="modal-backdrop" id="clearConfirmModal">
+    <div class="modal-card" style="max-width:430px;">
+      <div class="modal-header">
+        <span id="clrModalTitle">🗑 Clear Workplane</span>
+        <button class="btn" onclick="closeClearModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="clrModalMsg" style="font-size:13px; color:#263238;"></p>
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn" id="btnClrCancel" onclick="closeClearModal()">Cancel</button>
+        <button class="btn btn-danger" id="btnClrNoSave" onclick="closeClearModal(); clearWorkplane()">Clear Without Saving</button>
+        <button class="btn btn-primary" id="btnClrSave" onclick="exportDesign(); closeClearModal(); clearWorkplane()">💾 Save &amp; Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating, Draggable Learning Summary Box (Right-Hand Side) -->
+  <div class="summary-floating" id="summaryFloating">
+    <div class="summary-drag-header" id="summaryDragHeader">
+      <span id="summaryModalTitle">💡 Learning Summary</span>
+      <button class="btn" style="padding:2px 7px;" onclick="closeSummaryModal()">✕</button>
+    </div>
+    <div class="modal-body" id="summaryModalBody"></div>
+    <div class="modal-footer" style="justify-content:space-between;">
+      <button class="btn btn-primary" id="btnSummaryDownload" onclick="openStudentNameModal()">⬇ Download PDF</button>
+      <button class="btn" id="btnSummaryClose" onclick="closeSummaryModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- Three.js, OrbitControls, jsPDF & html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    // =========================================================
+    // 1. I18N (ENGLISH / 繁體中文)
+    // =========================================================
+    let lang = 'en';
+    const I18N = {
+      en: {
+        title: 'Gear Train Simulator',
+        optDefault: '-- Load Example --',
+        optSimple: 'Simple (10T → 30T)',
+        optIdler: 'Idler (15T → 20T → 30T)',
+        optCompound: 'Compound (10T→30T + 10T→40T)',
+        optPerp: 'Perpendicular 90° (20T ↔ 30T)',
+        assistantBtn: '🤖 Assistant ▾',
+        fileBtn: '📁 File ▾',
+        displayBtn: '🖥 Display ▾',
+        autoBuildBtn: '⚙ Train Builder',
+        eduSummaryBtn: '💡 Learning Summary',
+        autoOrbitBtn: '🔄 Auto-Orbit 360°',
+        exportBtn: '💾 Export',
+        importBtn: '📂 Import',
+        exportedToast: 'Design exported!',
+        importedToast: 'Design imported!',
+        importErrorToast: 'Invalid design file!',
+        copiedToast: 'Copied! Press Ctrl+V to paste',
+        nothingCopyToast: 'Select a gear, axis, or system to copy',
+        nothingPasteToast: 'Clipboard is empty',
+        pastedToast: 'Pasted!',
+        labelsBtn: '🏷 Labels',
+        transparentBtn: '👁 Transparency',
+        transpLbl: 'Transparency:',
+        relSpeedBtn: '⚡ Relative Speed',
+        motorOn: '⚡ Motor: ON',
+        motorOff: '⚡ Motor: OFF',
+        cw: '↻ CW (60 RPM)',
+        ccw: '↺ CCW (60 RPM)',
+        clear: '🗑 Clear',
+        langBtn: '繁體中文',
+        hdrLeftPalette: 'Gear (Kit Parts) & Axes & Power',
+        hdrGears: 'Gears (Kit Parts)',
+        hdrAxesPower: 'Axes & Power',
+        gearSuffix: 'Gear',
+        teeth: 'Teeth',
+        axisLbl: 'Axis (Shaft)',
+        axisSub: '6 Gear Layers',
+        motorLbl: 'Motor',
+        motorSub: '60 RPM Drive',
+        iso: 'ISO', top: 'TOP', front: 'FRONT',
+        slowMo: '⏱ Speed:',
+        del: 'Delete',
+        hdrAnalysis: '📊 Gear Train Analysis',
+        motorStatus: 'Motor Status:',
+        stopped: 'STOPPED (OFF)',
+        running: 'RUNNING (ON)',
+        jammed: 'GEAR JAMMED!',
+        sumRatio: 'Overall Gear Ratio',
+        sumOutput: 'Final Output Speed',
+        emptyNoMotor: 'Place gears on axes and attach the <b>Motor</b> to an axis to see live gear ratios and speeds.',
+        emptyNoGear: (id) => `The Motor is on Axis #${id}, which has no gears yet. Add a gear to that axis!`,
+        thGear: 'Gear',
+        thRatio: 'Driver / Driven<br>(Ratio)',
+        thDir: 'Dir',
+        thTime: 'Time/Rev<br>(sec)',
+        thSpeed: 'Speed<br>(RPM)',
+        thRel: 'Rel.<br>(1X)',
+        motorInput: 'Motor Input',
+        sameAxis: 'Same Axis',
+        compound: 'Compound',
+        cwShort: '↻ CW',
+        ccwShort: '↺ CCW',
+        meshedToast: (a, b) => `Meshed ${a}T ↔ ${b}T`,
+        meshed90Toast: (a, b) => `Meshed 90°: ${a}T ↔ ${b}T`,
+        layerOccupied: (l) => `Layer L${l} already occupied!`,
+        undone: 'Undone',
+        nothingUndo: 'Nothing to undo',
+        placeMotorHere: '⚡ Place Motor Here',
+        selectConnected: '⬚ Select Connected System',
+        elevateAxis: 'Elevation: Above L1–L3 (L4–L6)',
+        groundAxis: 'Elevation: Ground (L1–L6)',
+        rotateAxisLbl: 'Rotate Axis (±90°):',
+        rotateSys: 'Rotate System (±90°):',
+        dragSysTip: 'Drag any part of this system to move together. Shift+Drag or use controls below to uplift.',
+        gearTitle: (t) => `<span class="type-badge badge-gear">GEAR</span> ${t}T Gear (${t} Teeth)`,
+        layerHelp: 'Select Layer (L1–L6):',
+        gearColorLbl: 'Gear Colour:',
+        gearsOnAxisLbl: 'Gears on This Axis (Click to Select):',
+        selectAxisBtn: (id) => `🔩 Select Axis #${id}`,
+        axisTitle: (id) => `<span class="type-badge badge-axis">AXIS</span> Axis #${id}`,
+        axisDragHelp: 'Drag this axis shaft to move with its gears. Click a gear below (or in 3D) to select that gear.',
+        heightLbl: 'Height (Y):',
+        attachedGears: (n) => `Attached Gears: <b>${n}</b>`,
+        motorTitle: 'Drive Motor (60 RPM)',
+        motorHelp: 'Drag onto any Axis, or select an Axis and click "Place Motor Here".',
+        batteryTitle: 'Battery Box',
+        batteryHelp: 'Click the red button on top (or use the top bar) to toggle power.',
+        sysTitle: (n) => `<span class="type-badge badge-sys">SYSTEM</span> Connected System (${n} Axes)`,
+        builderTitle: '⚙ Train Builder (Max 10 Gears)',
+        builderDesc: 'Configure up to 10 gears below. Gears on separate axes at the same level will mesh automatically.',
+        thBType: 'Gear Type',
+        thBAxis: 'Axis Placement',
+        thBLevel: 'Level',
+        thBMotor: 'Motor',
+        sepAxis: 'Separate Axis (New)',
+        samePrevAxis: 'Same Axis (Previous)',
+        addGearBtn: '+ Add Gear (Max 10)',
+        cancel: 'Cancel',
+        generateBtn: 'Generate Gear Train',
+        builderLevelConflict: 'Two gears on the same axis cannot share the same level!',
+        summaryModalTitle: '💡 Learning Summary',
+        downloadPdfBtn: '⬇ Download PDF',
+        pdfGenerating: 'Generating PDF...',
+        pdfDone: 'PDF downloaded!',
+        close: 'Close',
+        stuModalTitle: 'Student Information / 學生資料',
+        lblStuEn: 'Student Name (English):',
+        lblStuZh: 'Student Name (Chinese) / 中文姓名:',
+        clrModalTitle: '🗑 Clear Workplane',
+        clrModalMsg: 'Do you want to save your current gear train file before clearing the workplane?',
+        clrNoSave: 'Clear Without Saving',
+        clrSave: '💾 Save & Clear'
+      },
+      zh: {
+        title: '齒輪組模擬器',
+        optDefault: '-- 載入範例 --',
+        optSimple: '簡單齒輪組 (10T → 30T)',
+        optIdler: '惰輪組 (15T → 20T → 30T)',
+        optCompound: '複合齒輪組 (10T→30T + 10T→40T)',
+        optPerp: '垂直 90° 齒輪組 (20T ↔ 30T)',
+        assistantBtn: '🤖 學習助手 ▾',
+        fileBtn: '📁 檔案 ▾',
+        displayBtn: '🖥 顯示 ▾',
+        autoBuildBtn: '⚙ 齒輪組生成器',
+        eduSummaryBtn: '💡 學習重點分析',
+        autoOrbitBtn: '🔄 360° 環繞檢視',
+        exportBtn: '💾 匯出',
+        importBtn: '📂 匯入',
+        exportedToast: '已匯出設計檔案！',
+        importedToast: '已匯入設計檔案！',
+        importErrorToast: '無效的設計檔案！',
+        copiedToast: '已複製！請按 Ctrl+V 貼上',
+        nothingCopyToast: '請先選取齒輪、軸心或系統',
+        nothingPasteToast: '剪貼簿為空',
+        pastedToast: '已貼上！',
+        labelsBtn: '🏷 齒數標籤',
+        transparentBtn: '👁 透明度',
+        transpLbl: '透明度：',
+        relSpeedBtn: '⚡ 相對轉速',
+        motorOn: '⚡ 馬達: 開啟',
+        motorOff: '⚡ 馬達: 關閉',
+        cw: '↻ 順時針 (60 RPM)',
+        ccw: '↺ 逆時針 (60 RPM)',
+        clear: '🗑 全部清除',
+        langBtn: 'English',
+        hdrLeftPalette: '齒輪組件、軸心與動力',
+        hdrGears: '齒輪組件',
+        hdrAxesPower: '軸心與動力',
+        gearSuffix: '齒輪',
+        teeth: '齒',
+        axisLbl: '軸心 (轉軸)',
+        axisSub: '6 層高度',
+        motorLbl: '馬達',
+        motorSub: '60 RPM 驅動',
+        iso: '等角', top: '頂視', front: '前視',
+        slowMo: '⏱ 模擬速度:',
+        del: '刪除',
+        hdrAnalysis: '📊 齒輪組數據分析',
+        motorStatus: '馬達狀態：',
+        stopped: '已停止 (關)',
+        running: '運行中 (開)',
+        jammed: '齒輪卡死！',
+        sumRatio: '總齒輪比',
+        sumOutput: '最終輸出轉速',
+        emptyNoMotor: '請將齒輪安裝到軸心並接上<b>馬達</b>，即可查看齒輪比、轉速及每轉時間。',
+        emptyNoGear: (id) => `馬達位於軸心 #${id}，但該軸心尚未安裝齒輪！`,
+        thGear: '齒輪',
+        thRatio: '主動 / 從動<br>(齒輪比)',
+        thDir: '方向',
+        thTime: '每轉時間<br>(秒)',
+        thSpeed: '轉速<br>(RPM)',
+        thRel: '相對<br>(1X)',
+        motorInput: '馬達輸入',
+        sameAxis: '同軸連結',
+        compound: '複合齒輪',
+        cwShort: '↻ 順時針',
+        ccwShort: '↺ 逆時針',
+        meshedToast: (a, b) => `已咬合 ${a}T ↔ ${b}T`,
+        meshed90Toast: (a, b) => `已垂直 90° 咬合 ${a}T ↔ ${b}T`,
+        layerOccupied: (l) => `第 L${l} 層已被佔用！`,
+        undone: '已復原',
+        nothingUndo: '沒有可復原的步驟',
+        placeMotorHere: '⚡ 將馬達放於此軸',
+        selectConnected: '⬚ 選取相連系統',
+        elevateAxis: '高度：懸空於 L1–L3 之上 (L4–L6)',
+        groundAxis: '高度：地面 (L1–L6)',
+        rotateAxisLbl: '旋轉軸心 (±90°)：',
+        rotateSys: '旋轉系統 (±90°)：',
+        dragSysTip: '拖曳系統中任何零件即可整體移動；Shift+拖曳或使用下方滑桿可提升高度。',
+        gearTitle: (t) => `<span class="type-badge badge-gear">齒輪</span> ${t}T 齒輪 (${t} 齒)`,
+        layerHelp: '選擇層數 (L1–L6)：',
+        gearColorLbl: '齒輪顏色：',
+        gearsOnAxisLbl: '此軸上的齒輪（點擊選取）：',
+        selectAxisBtn: (id) => `🔩 選取軸心 #${id}`,
+        axisTitle: (id) => `<span class="type-badge badge-axis">軸心</span> 軸心 #${id}`,
+        axisDragHelp: '拖曳此軸心即可連同齒輪一起移動；點擊下方按鈕（或 3D 齒輪）可單獨選取齒輪。',
+        heightLbl: '離地高度 (Y)：',
+        attachedGears: (n) => `已安裝齒輪：<b>${n}</b> 個`,
+        motorTitle: '驅動馬達 (60 RPM)',
+        motorHelp: '可拖曳至任何軸心，或選取軸心後點擊「將馬達放於此軸」。',
+        batteryTitle: '電池盒',
+        batteryHelp: '點擊電池盒上的紅色開關（或上方按鈕）切換電源。',
+        sysTitle: (n) => `<span class="type-badge badge-sys">系統</span> 相連系統 (${n} 個軸心)`,
+        builderTitle: '⚙ 齒輪組生成器（最多 10 個齒輪）',
+        builderDesc: '在下方設定最多 10 個齒輪；位於不同軸心且相同高度層的齒輪會自動咬合。',
+        thBType: '齒輪種類',
+        thBAxis: '軸心配置',
+        thBLevel: '高度層',
+        thBMotor: '連接馬達',
+        sepAxis: '獨立軸心 (新軸)',
+        samePrevAxis: '同軸心 (與前齒輪)',
+        addGearBtn: '+ 新增齒輪 (最多10個)',
+        cancel: '取消',
+        generateBtn: '生成齒輪組',
+        builderLevelConflict: '同一軸心上的兩個齒輪不能放在同一層！',
+        summaryModalTitle: '💡 學習重點分析',
+        downloadPdfBtn: '⬇ 下載 PDF',
+        pdfGenerating: '正在生成 PDF...',
+        pdfDone: 'PDF 已下載！',
+        close: '關閉',
+        stuModalTitle: '學生資料 / Student Information',
+        lblStuEn: '英文姓名 / Student Name (English):',
+        lblStuZh: '中文姓名 / Student Name (Chinese):',
+        clrModalTitle: '🗑 清除工作區',
+        clrModalMsg: '在清除工作區之前，是否需要先儲存目前的齒輪組檔案？',
+        clrNoSave: '不儲存直接清除',
+        clrSave: '💾 儲存並清除'
+      }
+    };
+
+    function t(key, ...args) {
+      const val = I18N[lang][key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    function toggleLanguage() {
+      lang = lang === 'en' ? 'zh' : 'en';
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      document.body.classList.toggle('lang-zh', lang === 'zh');
+
+      document.getElementById('uiTitle').textContent = t('title');
+      document.getElementById('optDefault').textContent = t('optDefault');
+      document.getElementById('optSimple').textContent = t('optSimple');
+      document.getElementById('optIdler').textContent = t('optIdler');
+      document.getElementById('optCompound').textContent = t('optCompound');
+      document.getElementById('optPerp').textContent = t('optPerp');
+      document.getElementById('btnAssistant').textContent = t('assistantBtn');
+      document.getElementById('btnFile').textContent = t('fileBtn');
+      document.getElementById('btnDisplay').textContent = t('displayBtn');
+      document.getElementById('btnAutoBuild').textContent = t('autoBuildBtn');
+      document.getElementById('btnEduSummary').textContent = t('eduSummaryBtn');
+      document.getElementById('btnAutoOrbit').textContent = t('autoOrbitBtn');
+      document.getElementById('btnExport').textContent = t('exportBtn');
+      document.getElementById('btnImport').textContent = t('importBtn');
+      document.getElementById('btnLabels').textContent = t('labelsBtn');
+      document.getElementById('btnTransparent').textContent = t('transparentBtn');
+      document.getElementById('lblTranspValTitle').textContent = t('transpLbl');
+      document.getElementById('btnRelSpeed').textContent = t('relSpeedBtn');
+      document.getElementById('btnDir').textContent = motorDir === 1 ? t('cw') : t('ccw');
+      document.getElementById('btnClear').textContent = t('clear');
+      document.getElementById('btnLang').textContent = t('langBtn');
+      document.getElementById('hdrLeftPalette').textContent = t('hdrLeftPalette');
+      document.getElementById('hdrGears').textContent = t('hdrGears');
+      document.getElementById('hdrAxesPower').textContent = t('hdrAxesPower');
+      document.getElementById('lblAxis').textContent = t('axisLbl');
+      document.getElementById('subAxis').textContent = t('axisSub');
+      document.getElementById('lblMotor').textContent = t('motorLbl');
+      document.getElementById('subMotor').textContent = t('motorSub');
+      document.getElementById('btnViewIso').textContent = t('iso');
+      document.getElementById('btnViewTop').textContent = t('top');
+      document.getElementById('btnViewFront').textContent = t('front');
+      document.getElementById('lblSlowMo').textContent = t('slowMo');
+      document.getElementById('btnInspDel').textContent = t('del');
+      document.getElementById('hdrAnalysis').textContent = t('hdrAnalysis');
+      document.getElementById('lblMotorStatus').textContent = t('motorStatus');
+      document.getElementById('lblSumRatio').textContent = t('sumRatio');
+      document.getElementById('lblSumOutput').textContent = t('sumOutput');
+
+      document.getElementById('builderTitle').textContent = t('builderTitle');
+      document.getElementById('builderDesc').textContent = t('builderDesc');
+      document.getElementById('thBType').textContent = t('thBType');
+      document.getElementById('thBAxis').textContent = t('thBAxis');
+      document.getElementById('thBLevel').textContent = t('thBLevel');
+      document.getElementById('thBMotor').textContent = t('thBMotor');
+      document.getElementById('btnAddBuilderRow').textContent = t('addGearBtn');
+      document.getElementById('btnBuilderCancel').textContent = t('cancel');
+      document.getElementById('btnBuilderGen').textContent = t('generateBtn');
+      document.getElementById('summaryModalTitle').textContent = t('summaryModalTitle');
+      document.getElementById('btnSummaryDownload').textContent = t('downloadPdfBtn');
+      document.getElementById('btnSummaryClose').textContent = t('close');
+
+      document.getElementById('stuModalTitle').textContent = t('stuModalTitle');
+      document.getElementById('lblStuEn').textContent = t('lblStuEn');
+      document.getElementById('lblStuZh').textContent = t('lblStuZh');
+      document.getElementById('btnStuCancel').textContent = t('cancel');
+      document.getElementById('btnStuConfirm').textContent = t('downloadPdfBtn');
+
+      document.getElementById('clrModalTitle').textContent = t('clrModalTitle');
+      document.getElementById('clrModalMsg').textContent = t('clrModalMsg');
+      document.getElementById('btnClrCancel').textContent = t('cancel');
+      document.getElementById('btnClrNoSave').textContent = t('clrNoSave');
+      document.getElementById('btnClrSave').textContent = t('clrSave');
+
+      initPalette();
+      updatePowerUI();
+      updateSimulation();
+      if (document.getElementById('summaryFloating').classList.contains('show')) {
+        document.getElementById('summaryModalBody').innerHTML = buildLearningSummaryHTML();
+      }
+      if (selectedObj) selectObject(selectedObj.type, selectedObj.ref);
+    }
+
+    // =========================================================
+    // 2. TOP BAR DROPDOWNS
+    // =========================================================
+    function toggleDropdown(menuId, event) {
+      if (event) event.stopPropagation();
+      const target = document.getElementById(menuId);
+      const isOpen = target.classList.contains('open');
+      closeAllDropdowns();
+      if (!isOpen) target.classList.add('open');
+    }
+
+    function closeAllDropdowns() {
+      document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.remove('open'));
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.dropdown')) {
+        closeAllDropdowns();
+      }
+    });
+
+    // =========================================================
+    // 3. CONSTANTS & STATE
+    // =========================================================
+    const GEAR_TEETH_LIST = [10, 15, 20, 25, 30, 40, 50];
+    const GEAR_COLOR_PRESETS = ['#b8bec6', '#e53935', '#1e88e5', '#43a047', '#fdd835', '#fb8c00', '#8e24aa'];
+    const GEAR_MODULE = 0.22;
+    const LAYER_HEIGHTS = [0.65, 1.35, 2.05, 2.75, 3.45, 4.15];
+    const MOTOR_Y = 4.8;
+    const MOTOR_BASE_RPM = 60;
+    const MAX_AXIS_HEIGHT = 20.0;
+    const CANVAS_LIMIT = 20.0;
+
+    let motorOn = false;
+    let motorDir = 1;
+    let showLabels = false;
+    let transparentGears = false;
+    let transparencyPercent = 40;
+    let showRelSpeed = false;
+    let autoOrbit360 = false;
+    let simSpeedScale = 1.0;
+    let simTime = 0;
+
+    let axes = [];
+    let gears = [];
+    let motor = null;
+    let batteryBox = null;
+    let wireMesh = null;
+    let selectedObj = null;
+    let clipboard = null;
+    let idCounter = 1;
+    let undoStack = [];
+
+    // =========================================================
+    // 4. THREE.JS SCENE SETUP
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe9f1f7);
+
+    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 500);
+    camera.position.set(16, 19, 24);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minDistance = 8;
+    controls.maxDistance = 85;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 2.2;
+
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xb0bec5, 0.88);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.72);
+    dirLight.position.set(18, 34, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 5;
+    dirLight.shadow.camera.far = 90;
+    const d = 26;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    const planeGeo = new THREE.PlaneGeometry(42, 42);
+    const planeMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.9, metalness: 0.0 });
+    const workplane = new THREE.Mesh(planeGeo, planeMat);
+    workplane.rotation.x = -Math.PI / 2;
+    workplane.receiveShadow = true;
+    scene.add(workplane);
+
+    const gridHelper = new THREE.GridHelper(42, 42, 0x60a5fa, 0xbfdbfe);
+    gridHelper.position.y = 0.01;
+    scene.add(gridHelper);
+
+    const snapRingGeo = new THREE.RingGeometry(0.45, 0.65, 32);
+    const snapRingMat = new THREE.MeshBasicMaterial({ color: 0x00c853, side: THREE.DoubleSide });
+    const snapRing = new THREE.Mesh(snapRingGeo, snapRingMat);
+    snapRing.rotation.x = -Math.PI / 2;
+    snapRing.position.y = 0.05;
+    snapRing.visible = false;
+    scene.add(snapRing);
+
+    const guideGroup = new THREE.Group();
+    scene.add(guideGroup);
+
+    function clearAlignmentGuides() {
+      while (guideGroup.children.length > 0) {
+        const obj = guideGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+        guideGroup.remove(obj);
+      }
+    }
+
+    function addDashedLine(p1, p2, colorHex = 0x0288d1) {
+      const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+      const mat = new THREE.LineDashedMaterial({
+        color: colorHex,
+        dashSize: 0.28,
+        gapSize: 0.16,
+        transparent: true,
+        opacity: 0.9
+      });
+      const line = new THREE.Line(geo, mat);
+      line.computeLineDistances();
+      guideGroup.add(line);
+    }
+
+    function updateAlignmentGuides(activeAxisId) {
+      clearAlignmentGuides();
+      if (!activeAxisId) return;
+      const ax = axes.find(a => a.id === activeAxisId);
+      if (!ax) return;
+
+      const myGears = gears.filter(g => g.axisId === ax.id);
+
+      if (ax.y > 0.05) {
+        addDashedLine(new THREE.Vector3(ax.x, ax.y, ax.z), new THREE.Vector3(ax.x, 0.03, ax.z), 0x607d8b);
+      }
+      myGears.forEach(mg => {
+        const mgPos = getGearWorldPos(mg);
+        if (mgPos.y > 0.2) {
+          addDashedLine(mgPos, new THREE.Vector3(mgPos.x, 0.03, mgPos.z), 0x90a4ae);
+        }
+      });
+
+      myGears.forEach(mg => {
+        const mgPos = getGearWorldPos(mg);
+        gears.forEach(og => {
+          if (og.axisId === ax.id) return;
+          const ogPos = getGearWorldPos(og);
+          const dist = mgPos.distanceTo(ogPos);
+          if (dist < 6.5) {
+            const isMeshed = checkGearsMesh(mg, og).meshed;
+            addDashedLine(mgPos, ogPos, isMeshed ? 0x00c853 : 0x0288d1);
+          }
+        });
+      });
+    }
+
+    function resizeViewport() {
+      if (!container.clientWidth || !container.clientHeight) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function toggleLeftPalette() {
+      const panel = document.getElementById('leftPalette');
+      const arrow = document.getElementById('leftArrow');
+      panel.classList.toggle('collapsed');
+      arrow.textContent = panel.classList.contains('collapsed') ? '▶' : '◀';
+      setTimeout(resizeViewport, 220);
+      resizeViewport();
+    }
+
+    function toggleAnalysisPanel() {
+      const panel = document.getElementById('rightPanel');
+      const arrow = document.getElementById('analysisArrow');
+      panel.classList.toggle('collapsed');
+      arrow.textContent = panel.classList.contains('collapsed') ? '◀' : '▶';
+      setTimeout(resizeViewport, 220);
+      resizeViewport();
+    }
+
+    // =========================================================
+    // 5. 3D TRANSFORM HELPERS FOR AXES, GEARS, MOTOR
+    // =========================================================
+    function pitchRadius(teeth) {
+      return (teeth * GEAR_MODULE) / 2;
+    }
+
+    function getGearWorldPos(g) {
+      const ax = axes.find(a => a.id === g.axisId);
+      if (!ax) return new THREE.Vector3();
+      return new THREE.Vector3(0, LAYER_HEIGHTS[g.layer], 0)
+        .applyQuaternion(ax.quat)
+        .add(new THREE.Vector3(ax.x, ax.y, ax.z));
+    }
+
+    function getAxisWorldDir(ax) {
+      return new THREE.Vector3(0, 1, 0).applyQuaternion(ax.quat).normalize();
+    }
+
+    function syncAxisChildrenTransforms(ax) {
+      ax.mesh.position.set(ax.x, ax.y, ax.z);
+      ax.mesh.quaternion.copy(ax.quat);
+
+      gears.filter(g => g.axisId === ax.id).forEach(g => {
+        const wPos = getGearWorldPos(g);
+        g.mesh.position.copy(wPos);
+        g.mesh.quaternion.copy(ax.quat);
+      });
+
+      if (motor && motor.axisId === ax.id) {
+        const mPos = new THREE.Vector3(0, MOTOR_Y, 0)
+          .applyQuaternion(ax.quat)
+          .add(new THREE.Vector3(ax.x, ax.y, ax.z));
+        motor.mesh.position.copy(mPos);
+        motor.mesh.quaternion.copy(ax.quat);
+      }
+      updateWire();
+    }
+
+    function isPositionOverlapping(x, z, ignoreAxisIds = []) {
+      if (Math.abs(x) > 17.5 || Math.abs(z) > 17.5) return true;
+      if (batteryBox && Math.hypot(x - batteryBox.x, z - batteryBox.z) < 3.2) return true;
+
+      for (const a of axes) {
+        if (ignoreAxisIds.includes(a.id)) continue;
+        if (Math.hypot(x - a.x, z - a.z) < 3.0) return true;
+      }
+      for (const g of gears) {
+        if (ignoreAxisIds.includes(g.axisId)) continue;
+        const gp = getGearWorldPos(g);
+        if (Math.hypot(x - gp.x, z - gp.z) < pitchRadius(g.teeth) + 1.45) return true;
+      }
+      return false;
+    }
+
+    function findFreeAxisPosition(prefX = 0, prefZ = 0, ignoreAxisIds = []) {
+      if (!isPositionOverlapping(prefX, prefZ, ignoreAxisIds)) {
+        return { x: prefX, z: prefZ };
+      }
+      for (let r = 1.5; r <= 24; r += 1.0) {
+        const steps = Math.max(8, Math.floor(r * 4));
+        for (let i = 0; i < steps; i++) {
+          const ang = (i / steps) * Math.PI * 2;
+          const cx = Math.round((prefX + Math.cos(ang) * r) * 2) / 2;
+          const cz = Math.round((prefZ + Math.sin(ang) * r) * 2) / 2;
+          if (!isPositionOverlapping(cx, cz, ignoreAxisIds)) {
+            return { x: cx, z: cz };
+          }
+        }
+      }
+      return { x: prefX, z: prefZ };
+    }
+
+    // =========================================================
+    // 6. PROCEDURAL 3D BUILDERS
+    // =========================================================
+    function createLabelSprite(text, bgColor = 'rgba(255,255,255,0.92)', textColor = '#1e293b', borderColor = '#64748b') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 148, 52, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 30px Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 80, 33);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.3, 0.92, 1);
+      sprite.renderOrder = 10;
+      return sprite;
+    }
+
+    function updateSpeedSprite(g) {
+      if (!g.speedSprite) return;
+      g.speedSprite.visible = showRelSpeed;
+      if (!showRelSpeed) return;
+
+      const rel = g.rpm > 0 ? g.rpm / MOTOR_BASE_RPM : 0;
+      const relStr = rel === 0 ? '0X' : `${parseFloat(rel.toFixed(2))}X`;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 180;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = rel > 0 ? 'rgba(46, 125, 50, 0.94)' : 'rgba(100, 116, 139, 0.9)';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 168, 52, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px Segoe UI, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(relStr, 90, 33);
+
+      g.speedSprite.material.map.dispose();
+      g.speedSprite.material.map = new THREE.CanvasTexture(canvas);
+      g.speedSprite.material.needsUpdate = true;
+    }
+
+    function getGearOpacity() {
+      return transparentGears ? (1 - transparencyPercent / 100) : 1.0;
+    }
+
+    function createGearMesh(teeth, colorHex = '#b8bec6') {
+      const group = new THREE.Group();
+      const spinGroup = new THREE.Group();
+      group.add(spinGroup);
+
+      const bodyMats = [];
+      const rp = pitchRadius(teeth);
+      const addendum = GEAR_MODULE * 0.85;
+      const dedendum = GEAR_MODULE * 1.05;
+      const rOuter = rp + addendum;
+      const rRoot = Math.max(0.4, rp - dedendum);
+      const op = getGearOpacity();
+
+      const gearMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(colorHex),
+        roughness: 0.45,
+        metalness: 0.05,
+        transparent: transparentGears,
+        opacity: op,
+        depthWrite: !transparentGears
+      });
+      bodyMats.push(gearMat);
+
+      const hubMat = new THREE.MeshStandardMaterial({
+        color: 0xfdd835,
+        roughness: 0.35,
+        transparent: transparentGears,
+        opacity: op,
+        depthWrite: !transparentGears
+      });
+      bodyMats.push(hubMat);
+
+      const shape = new THREE.Shape();
+      const step = (Math.PI * 2) / teeth;
+
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.18;
+        const a2 = a0 + step * 0.32;
+        const a3 = a0 + step * 0.52;
+        const a4 = a0 + step * 0.66;
+        const a5 = a0 + step * 1.0;
+
+        if (i === 0) shape.moveTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
+        else shape.lineTo(Math.cos(a0) * rRoot, Math.sin(a0) * rRoot);
+
+        shape.lineTo(Math.cos(a1) * rRoot, Math.sin(a1) * rRoot);
+        shape.lineTo(Math.cos(a2) * rOuter, Math.sin(a2) * rOuter);
+        shape.lineTo(Math.cos(a3) * rOuter, Math.sin(a3) * rOuter);
+        shape.lineTo(Math.cos(a4) * rRoot, Math.sin(a4) * rRoot);
+        shape.lineTo(Math.cos(a5) * rRoot, Math.sin(a5) * rRoot);
+      }
+      shape.closePath();
+
+      const holeSize = 0.24;
+      const sqHole = new THREE.Path();
+      sqHole.moveTo(-holeSize, -holeSize);
+      sqHole.lineTo(holeSize, -holeSize);
+      sqHole.lineTo(holeSize, holeSize);
+      sqHole.lineTo(-holeSize, holeSize);
+      sqHole.closePath();
+      shape.holes.push(sqHole);
+
+      if (teeth === 20 || teeth === 25) {
+        const numSpokes = teeth === 20 ? 4 : 3;
+        const rInner = 0.62;
+        const rMid = rRoot * 0.78;
+        if (rMid > rInner + 0.12) {
+          const sectorSpan = (Math.PI * 2) / numSpokes;
+          const spokeHalfAngle = 0.22;
+          for (let k = 0; k < numSpokes; k++) {
+            const aStart = k * sectorSpan + spokeHalfAngle;
+            const aEnd = (k + 1) * sectorSpan - spokeHalfAngle;
+            const cut = new THREE.Path();
+            cut.absarc(0, 0, rInner, aStart, aEnd, false);
+            cut.absarc(0, 0, rMid, aEnd, aStart, true);
+            cut.closePath();
+            shape.holes.push(cut);
+          }
+        }
+      } else if (teeth === 30) {
+        for (let k = 0; k < 6; k++) {
+          const ang = (k / 6) * Math.PI * 2;
+          const hole = new THREE.Path();
+          hole.absarc(Math.cos(ang) * (rp * 0.56), Math.sin(ang) * (rp * 0.56), rp * 0.16, 0, Math.PI * 2, true);
+          shape.holes.push(hole);
+        }
+      } else if (teeth === 40 || teeth === 50) {
+        const rInner = 0.72;
+        const rMid = rRoot * 0.82;
+        const armHalfAngle = teeth === 50 ? 0.22 : 0.28;
+        for (let k = 0; k < 4; k++) {
+          const aStart = k * (Math.PI / 2) + armHalfAngle;
+          const aEnd = (k + 1) * (Math.PI / 2) - armHalfAngle;
+          const cut = new THREE.Path();
+          cut.absarc(0, 0, rInner, aStart, aEnd, false);
+          cut.absarc(0, 0, rMid, aEnd, aStart, true);
+          cut.closePath();
+          shape.holes.push(cut);
+        }
+      }
+
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 1 });
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, -0.21, 0);
+
+      const gearBody = new THREE.Mesh(geo, gearMat);
+      gearBody.castShadow = true;
+      gearBody.receiveShadow = true;
+      spinGroup.add(gearBody);
+
+      if (teeth === 40 || teeth === 50) {
+        const bossDist = rp * 0.52;
+        const bossOuterR = teeth === 50 ? 0.58 : 0.52;
+        const bossInnerR = teeth === 50 ? 0.34 : 0.30;
+        const bossShape = new THREE.Shape();
+        bossShape.absarc(0, 0, bossOuterR, 0, Math.PI * 2, false);
+        const bossHole = new THREE.Path();
+        bossHole.absarc(0, 0, bossInnerR, 0, Math.PI * 2, true);
+        bossShape.holes.push(bossHole);
+        const bossGeo = new THREE.ExtrudeGeometry(bossShape, { depth: 0.48, bevelEnabled: false });
+        bossGeo.rotateX(-Math.PI / 2);
+        bossGeo.translate(0, -0.24, 0);
+
+        for (let k = 0; k < 4; k++) {
+          const ang = k * (Math.PI / 2);
+          const boss = new THREE.Mesh(bossGeo, gearMat);
+          boss.position.set(Math.cos(ang) * bossDist, 0, Math.sin(ang) * bossDist);
+          boss.castShadow = true;
+          spinGroup.add(boss);
+        }
+      }
+
+      if (teeth >= 15) {
+        const hubShape = new THREE.Shape();
+        hubShape.absarc(0, 0, 0.52, 0, Math.PI * 2, false);
+        const hubHole = new THREE.Path();
+        hubHole.moveTo(-holeSize, -holeSize);
+        hubHole.lineTo(holeSize, -holeSize);
+        hubHole.lineTo(holeSize, holeSize);
+        hubHole.lineTo(-holeSize, holeSize);
+        hubHole.closePath();
+        hubShape.holes.push(hubHole);
+
+        const hubGeo = new THREE.ExtrudeGeometry(hubShape, { depth: 0.48, bevelEnabled: false });
+        hubGeo.rotateX(-Math.PI / 2);
+        hubGeo.translate(0, -0.24, 0);
+        spinGroup.add(new THREE.Mesh(hubGeo, hubMat));
+      }
+
+      // Consistent, non-fading red rotation dot (protrudes cleanly above/below gear face, bright emissive, polygonOffset)
+      const dotRadius = teeth >= 30 ? 0.17 : 0.13;
+      const dotDist = teeth === 10 ? rRoot * 0.78 : Math.max(0.68, rRoot - 0.18);
+      const dotGeo = new THREE.CylinderGeometry(dotRadius, dotRadius, 0.56, 18);
+      const dotMat = new THREE.MeshStandardMaterial({
+        color: 0xff1744,
+        roughness: 0.25,
+        emissive: 0xc51162,
+        emissiveIntensity: 0.45,
+        transparent: transparentGears,
+        opacity: transparentGears ? Math.min(1, op + 0.25) : 1.0,
+        depthWrite: !transparentGears,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1
+      });
+      bodyMats.push(dotMat);
+      const dotMesh = new THREE.Mesh(dotGeo, dotMat);
+      dotMesh.position.set(dotDist, 0, 0);
+      dotMesh.renderOrder = 2;
+      spinGroup.add(dotMesh);
+
+      // Dedicated Gear Selection Ring (distinguishes single gear selection from axis selection)
+      const gSelGeo = new THREE.RingGeometry(rOuter + 0.14, rOuter + 0.30, 44);
+      const gSelMat = new THREE.MeshBasicMaterial({ color: 0xff9100, side: THREE.DoubleSide });
+      const selRing = new THREE.Mesh(gSelGeo, gSelMat);
+      selRing.rotation.x = -Math.PI / 2;
+      selRing.position.y = 0.02;
+      selRing.visible = false;
+      group.add(selRing);
+
+      const labelSprite = createLabelSprite(`${teeth}T`);
+      labelSprite.position.set(Math.max(0.85, rp * 0.72), 0.52, 0);
+      labelSprite.visible = showLabels;
+      group.add(labelSprite);
+
+      const speedSprite = createLabelSprite('1X', 'rgba(46,125,50,0.92)', '#ffffff', '#ffffff');
+      speedSprite.position.set(-Math.max(0.85, rp * 0.72), 0.52, 0);
+      speedSprite.visible = showRelSpeed;
+      group.add(speedSprite);
+
+      return { group, spinGroup, bodyMats, labelSprite, speedSprite, selRing };
+    }
+
+    function createAxisMesh(elevated = false) {
+      const group = new THREE.Group();
+      const shaftSpinGroup = new THREE.Group();
+      group.add(shaftSpinGroup);
+
+      let baseMesh = null;
+      let shaftMesh = null;
+
+      const baseMat = new THREE.MeshStandardMaterial({ color: elevated ? 0xff9800 : 0x546e7a, roughness: 0.55 });
+      const shaftMat = new THREE.MeshStandardMaterial({ color: 0x37474f, roughness: 0.4, metalness: 0.2 });
+
+      if (!elevated) {
+        const baseGeo = new THREE.CylinderGeometry(0.65, 0.75, 0.25, 24);
+        baseMesh = new THREE.Mesh(baseGeo, baseMat);
+        baseMesh.position.y = 0.125;
+        baseMesh.castShadow = true;
+        baseMesh.receiveShadow = true;
+        group.add(baseMesh);
+
+        const shaftGeo = new THREE.BoxGeometry(0.44, 4.85, 0.44);
+        shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+        shaftMesh.position.y = 2.55;
+        shaftMesh.castShadow = true;
+        shaftSpinGroup.add(shaftMesh);
+      } else {
+        const capGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.18, 20);
+        baseMesh = new THREE.Mesh(capGeo, baseMat);
+        baseMesh.position.y = 2.45;
+        group.add(baseMesh);
+
+        const shaftGeo = new THREE.BoxGeometry(0.44, 2.5, 0.44);
+        shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+        shaftMesh.position.y = 3.7;
+        shaftMesh.castShadow = true;
+        shaftSpinGroup.add(shaftMesh);
+      }
+
+      LAYER_HEIGHTS.forEach((h, idx) => {
+        if (elevated && idx < 3) return;
+        const ringGeo = new THREE.BoxGeometry(0.48, 0.04, 0.48);
+        const ringMat = new THREE.MeshBasicMaterial({ color: idx >= 3 ? 0xffb74d : 0x90a4ae });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.y = h;
+        shaftSpinGroup.add(ring);
+      });
+
+      const selGeo = new THREE.RingGeometry(0.78, 1.08, 32);
+      const selMat = new THREE.MeshBasicMaterial({ color: 0x00b0ff, side: THREE.DoubleSide });
+      const selRing = new THREE.Mesh(selGeo, selMat);
+      selRing.rotation.x = -Math.PI / 2;
+      selRing.position.y = 0.045;
+      selRing.visible = false;
+      group.add(selRing);
+
+      return { group, shaftSpinGroup, selRing, shaftMesh, baseMesh };
+    }
+
+    function createMotorMesh() {
+      const group = new THREE.Group();
+
+      const bodyGeo = new THREE.BoxGeometry(1.7, 1.1, 1.7);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.35 });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.position.y = 0.55;
+      body.castShadow = true;
+      group.add(body);
+
+      const capGeo = new THREE.CylinderGeometry(0.65, 0.65, 0.25, 20);
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xffb300, roughness: 0.3 });
+      const cap = new THREE.Mesh(capGeo, capMat);
+      cap.position.y = 1.22;
+      group.add(cap);
+
+      const rotorGeo = new THREE.BoxGeometry(1.1, 0.12, 0.22);
+      const rotorMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+      const rotor = new THREE.Mesh(rotorGeo, rotorMat);
+      rotor.position.y = 1.4;
+      group.add(rotor);
+
+      const ledGeo = new THREE.SphereGeometry(0.14, 12, 12);
+      const ledMat = new THREE.MeshStandardMaterial({ color: 0x455a64, emissive: 0x000000 });
+      const led = new THREE.Mesh(ledGeo, ledMat);
+      led.position.set(0.65, 0.9, 0.85);
+      group.add(led);
+
+      return { group, rotor, led };
+    }
+
+    function createBatteryBox() {
+      const group = new THREE.Group();
+
+      const boxGeo = new THREE.BoxGeometry(2.8, 1.1, 1.9);
+      const boxMat = new THREE.MeshStandardMaterial({ color: 0x37474f, roughness: 0.5 });
+      const box = new THREE.Mesh(boxGeo, boxMat);
+      box.position.y = 0.55;
+      box.castShadow = true;
+      box.receiveShadow = true;
+      group.add(box);
+
+      const lblGeo = new THREE.BoxGeometry(2.2, 0.05, 1.2);
+      const lblMat = new THREE.MeshStandardMaterial({ color: 0xfdd835 });
+      const lbl = new THREE.Mesh(lblGeo, lblMat);
+      lbl.position.set(-0.15, 1.11, 0);
+      group.add(lbl);
+
+      const btnGeo = new THREE.CylinderGeometry(0.32, 0.35, 0.25, 20);
+      const btnMat = new THREE.MeshStandardMaterial({ color: 0xe53935 });
+      const btn = new THREE.Mesh(btnGeo, btnMat);
+      btn.position.set(0.95, 1.18, 0);
+      group.add(btn);
+
+      // Wire terminal grommet on longitudinal front face (+Z face)
+      const termGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.16, 14);
+      termGeo.rotateX(Math.PI / 2);
+      const termMat = new THREE.MeshStandardMaterial({ color: 0x90a4ae, metalness: 0.4, roughness: 0.4 });
+      const term = new THREE.Mesh(termGeo, termMat);
+      term.position.set(0, 0.55, 0.96);
+      group.add(term);
+
+      group.position.set(-12, 0, 8);
+      scene.add(group);
+      batteryBox = { x: -12, z: 8, group, switchMesh: btn };
+    }
+
+    function pushPointOutsideObstacles(pt, idx, numPts, mCenter, mAxisDir) {
+      // 1. Gears (cylindrical clearance)
+      gears.forEach(g => {
+        const gAx = axes.find(a => a.id === g.axisId);
+        if (!gAx) return;
+        const gPos = getGearWorldPos(g);
+        const gDir = getAxisWorldDir(gAx);
+        const clearR = pitchRadius(g.teeth) + 0.72;
+        const clearHalfH = 0.65;
+
+        const diff = pt.clone().sub(gPos);
+        const axial = diff.dot(gDir);
+        if (Math.abs(axial) < clearHalfH) {
+          const radial = diff.clone().sub(gDir.clone().multiplyScalar(axial));
+          const radDist = radial.length();
+          if (radDist < clearR) {
+            if (radDist < 0.05) radial.set(0, 0, 1);
+            radial.normalize().multiplyScalar(clearR);
+            pt.copy(gPos).add(gDir.clone().multiplyScalar(axial)).add(radial);
+          }
+        }
+      });
+
+      // 2. Axes (shaft + base cylindrical clearance)
+      axes.forEach(a => {
+        const aDir = getAxisWorldDir(a);
+        const aStart = new THREE.Vector3(a.x, a.y, a.z);
+        const diff = pt.clone().sub(aStart);
+        const proj = diff.dot(aDir);
+        if (proj >= -0.35 && proj <= MOTOR_Y + 0.3) {
+          const radial = diff.clone().sub(aDir.clone().multiplyScalar(proj));
+          const dist = radial.length();
+          const minR = 0.92;
+          if (dist < minR) {
+            if (dist < 0.05) radial.set(0, 0, 1);
+            radial.normalize().multiplyScalar(minR);
+            pt.copy(aStart).add(aDir.clone().multiplyScalar(proj)).add(radial);
+          }
+        }
+      });
+
+      // 3. Motor body clearance (skip last 2 points where wire attaches to motor terminal)
+      if (motor && idx <= numPts - 3) {
+        const diffM = pt.clone().sub(mCenter);
+        const minMR = 1.48;
+        if (diffM.length() < minMR) {
+          if (diffM.lengthSq() < 0.01) diffM.copy(mAxisDir);
+          diffM.normalize().multiplyScalar(minMR);
+          pt.copy(mCenter).add(diffM);
+        }
+      }
+
+      // 4. Battery Box clearance (skip first 2 points where wire exits battery terminal)
+      if (batteryBox && idx >= 2) {
+        const bx = batteryBox.x, bz = batteryBox.z;
+        const dx = pt.x - bx, dz = pt.z - bz;
+        if (pt.y < 1.55 && Math.abs(dx) < 1.65 && Math.abs(dz) < 1.25) {
+          if (dz >= 0) pt.z = bz + 1.3;
+          else pt.y = 1.6;
+        }
+      }
+
+      if (pt.y < 0.35) pt.y = 0.35;
+    }
+
+    function updateWire() {
+      if (wireMesh) {
+        scene.remove(wireMesh);
+        wireMesh.geometry.dispose();
+        wireMesh = null;
+      }
+      if (!motor || !batteryBox) return;
+
+      const ax = axes.find(a => a.id === motor.axisId);
+      if (!ax) return;
+
+      const uMotor = getAxisWorldDir(ax);
+      const mCenter = new THREE.Vector3(0, MOTOR_Y + 0.65, 0)
+        .applyQuaternion(ax.quat)
+        .add(new THREE.Vector3(ax.x, ax.y, ax.z));
+
+      const pStart = new THREE.Vector3(batteryBox.x, 0.55, batteryBox.z + 0.98);
+      const pFrontExit = new THREE.Vector3(batteryBox.x, 0.55, batteryBox.z + 1.85);
+
+      // Attach wire cleanly to the outer side of the motor housing facing toward the battery box
+      let dirToBat = pFrontExit.clone().sub(mCenter);
+      let sideDir = dirToBat.clone().sub(uMotor.clone().multiplyScalar(dirToBat.dot(uMotor)));
+      if (sideDir.lengthSq() < 0.01) {
+        sideDir = new THREE.Vector3(0, 0, 1).applyQuaternion(ax.quat);
+      }
+      sideDir.normalize();
+
+      const mTerm = mCenter.clone().add(sideDir.clone().multiplyScalar(0.86));
+      const pExit = mCenter.clone().add(sideDir.clone().multiplyScalar(1.85));
+
+      let maxSceneY = Math.max(mCenter.y + 1.5, pExit.y + 1.0, 5.0);
+      gears.forEach(g => {
+        const gp = getGearWorldPos(g);
+        const top = gp.y + pitchRadius(g.teeth) + 0.8;
+        if (top > maxSceneY) maxSceneY = top;
+      });
+      axes.forEach(a => {
+        const tip = new THREE.Vector3(0, MOTOR_Y + 1.5, 0).applyQuaternion(a.quat).add(new THREE.Vector3(a.x, a.y, a.z));
+        if (tip.y > maxSceneY) maxSceneY = tip.y;
+      });
+      const safeY = Math.max(8.0, maxSceneY + 2.0);
+
+      const pRise = new THREE.Vector3(batteryBox.x, safeY, batteryBox.z + 2.0);
+      const pMid = new THREE.Vector3((batteryBox.x + pExit.x) / 2, safeY + 0.35, (batteryBox.z + 2.0 + pExit.z) / 2);
+      const pDrop = new THREE.Vector3(pExit.x, Math.max(safeY, pExit.y + 1.2), pExit.z);
+
+      const baseCurve = new THREE.CatmullRomCurve3([pStart, pFrontExit, pRise, pMid, pDrop, pExit, mTerm]);
+      const numPts = 42;
+      const pts = [];
+      for (let i = 0; i <= numPts; i++) {
+        pts.push(baseCurve.getPoint(i / numPts));
+      }
+
+      // Iterative obstacle avoidance + smoothing
+      for (let pass = 0; pass < 8; pass++) {
+        for (let i = 2; i <= numPts - 2; i++) {
+          pushPointOutsideObstacles(pts[i], i, numPts, mCenter, uMotor);
+        }
+        for (let i = 2; i <= numPts - 2; i++) {
+          pts[i].lerp(pts[i - 1].clone().add(pts[i + 1]).multiplyScalar(0.5), 0.25);
+        }
+      }
+
+      // Final strict push-out passes WITHOUT smoothing to guarantee zero overlap/penetration
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 2; i <= numPts - 2; i++) {
+          pushPointOutsideObstacles(pts[i], i, numPts, mCenter, uMotor);
+        }
+      }
+
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tubeGeo = new THREE.TubeGeometry(curve, 56, 0.075, 8, false);
+      const tubeMat = new THREE.MeshStandardMaterial({ color: motorOn ? 0xef5350 : 0x546e7a });
+      wireMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      scene.add(wireMesh);
+    }
+
+    // =========================================================
+    // 7. DISPLAY TOGGLES (LABELS, TRANSPARENCY, REL SPEED, AUTO-ORBIT)
+    // =========================================================
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById('btnLabels').classList.toggle('btn-toggle-on', showLabels);
+      gears.forEach(g => {
+        if (g.labelSprite) g.labelSprite.visible = showLabels;
+      });
+    }
+
+    function applyGearTransparency() {
+      const op = getGearOpacity();
+      gears.forEach(g => {
+        g.bodyMats.forEach((m, idx) => {
+          m.transparent = transparentGears;
+          m.opacity = transparentGears ? (idx === 2 ? Math.min(1, op + 0.25) : op) : 1.0;
+          m.depthWrite = !transparentGears;
+          m.needsUpdate = true;
+        });
+      });
+    }
+
+    function toggleTransparent(event) {
+      if (event) event.stopPropagation();
+      transparentGears = !transparentGears;
+      document.getElementById('btnTransparent').classList.toggle('btn-toggle-on', transparentGears);
+      document.getElementById('transpPopover').classList.toggle('show', transparentGears);
+      applyGearTransparency();
+    }
+
+    function setTransparencyPercent(val) {
+      transparencyPercent = Math.max(10, Math.min(50, parseInt(val, 10)));
+      document.getElementById('transpPercentVal').textContent = `${transparencyPercent}%`;
+      if (transparentGears) applyGearTransparency();
+    }
+
+    function toggleRelSpeed() {
+      showRelSpeed = !showRelSpeed;
+      document.getElementById('btnRelSpeed').classList.toggle('btn-toggle-on', showRelSpeed);
+      gears.forEach(g => updateSpeedSprite(g));
+      updateSimulation();
+    }
+
+    function toggleAutoOrbit() {
+      autoOrbit360 = !autoOrbit360;
+      document.getElementById('btnAutoOrbit').classList.toggle('btn-toggle-on', autoOrbit360);
+      controls.autoRotate = autoOrbit360;
+
+      if (autoOrbit360) {
+        if (axes.length > 0) {
+          const center = new THREE.Vector3();
+          axes.forEach(a => center.add(new THREE.Vector3(a.x, a.y + 1.5, a.z)));
+          center.divideScalar(axes.length);
+          controls.target.copy(center);
+        } else {
+          controls.target.set(0, 1.5, 0);
+        }
+        controls.update();
+      }
+    }
+
+    function setSimSpeed(val) {
+      simSpeedScale = Math.max(0.1, Math.min(2.0, parseFloat(val)));
+      document.getElementById('slowMoSlider').value = simSpeedScale;
+      document.getElementById('slowMoVal').textContent = `${simSpeedScale.toFixed(1)}x`;
+      document.querySelectorAll('.slowmo-btn').forEach(btn => {
+        const bVal = parseFloat(btn.textContent);
+        btn.classList.toggle('active', Math.abs(bVal - simSpeedScale) < 0.05);
+      });
+    }
+
+    // =========================================================
+    // 8. EXPORT, IMPORT, UNDO (CTRL+Z), COPY & PASTE
+    // =========================================================
+    function captureState() {
+      return JSON.stringify({
+        idCounter,
+        motorDir,
+        axes: axes.map(a => ({
+          id: a.id, x: a.x, y: a.y, z: a.z,
+          quat: a.quat.toArray(),
+          elevated: !!a.elevated
+        })),
+        gears: gears.map(g => ({
+          id: g.id, teeth: g.teeth, color: g.color, axisId: g.axisId, layer: g.layer
+        })),
+        motor: motor ? { axisId: motor.axisId } : null,
+        battery: batteryBox ? { x: batteryBox.x, z: batteryBox.z } : null
+      });
+    }
+
+    function exportDesign() {
+      const json = captureState();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'gear-train-design.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showSnapToast(t('exportedToast'));
+    }
+
+    function importDesign(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const snap = JSON.parse(e.target.result);
+          if (!snap || !Array.isArray(snap.axes) || !Array.isArray(snap.gears)) {
+            showSnapToast(t('importErrorToast'));
+            return;
+          }
+          pushUndo();
+          restoreState(snap);
+          showSnapToast(t('importedToast'));
+        } catch (err) {
+          showSnapToast(t('importErrorToast'));
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function pushUndo() {
+      const snap = captureState();
+      if (undoStack.length === 0 || undoStack[undoStack.length - 1] !== snap) {
+        undoStack.push(snap);
+        if (undoStack.length > 40) undoStack.shift();
+      }
+    }
+
+    function undo() {
+      if (undoStack.length === 0) {
+        showSnapToast(t('nothingUndo'));
+        return;
+      }
+      const snap = JSON.parse(undoStack.pop());
+      restoreState(snap);
+      showSnapToast(t('undone'));
+    }
+
+    function restoreState(snap) {
+      axes.forEach(a => scene.remove(a.mesh));
+      gears.forEach(g => scene.remove(g.mesh));
+      if (motor) scene.remove(motor.mesh);
+      if (wireMesh) scene.remove(wireMesh);
+      axes = [];
+      gears = [];
+      motor = null;
+      wireMesh = null;
+
+      idCounter = snap.idCounter || 1;
+      if (snap.motorDir !== undefined) {
+        motorDir = snap.motorDir;
+        document.getElementById('btnDir').textContent = motorDir === 1 ? t('cw') : t('ccw');
+      }
+
+      snap.axes.forEach(aData => {
+        const { group, shaftSpinGroup, selRing, shaftMesh, baseMesh } = createAxisMesh(aData.elevated);
+        const quat = new THREE.Quaternion().fromArray(aData.quat || [0,0,0,1]);
+        const ax = {
+          id: aData.id, x: aData.x, y: aData.y || 0, z: aData.z,
+          quat, elevated: aData.elevated, mesh: group, shaftSpinGroup, selRing, shaftMesh, baseMesh,
+          rpm: 0, dir: 1, phase: 0
+        };
+        group.position.set(ax.x, ax.y, ax.z);
+        group.quaternion.copy(ax.quat);
+        scene.add(group);
+        axes.push(ax);
+      });
+
+      snap.gears.forEach(gData => {
+        const ax = axes.find(a => a.id === gData.axisId);
+        if (!ax) return;
+        const color = gData.color || '#b8bec6';
+        const { group, spinGroup, bodyMats, labelSprite, speedSprite, selRing } = createGearMesh(gData.teeth, color);
+        scene.add(group);
+        const g = {
+          id: gData.id, teeth: gData.teeth, color, axisId: gData.axisId, layer: gData.layer,
+          mesh: group, spinGroup, bodyMats, labelSprite, speedSprite, selRing, rpm: 0, dir: 1, phase: 0,
+          isJammed: false, driverTeeth: null, isCompoundLink: false
+        };
+        gears.push(g);
+        syncAxisChildrenTransforms(ax);
+      });
+
+      if (snap.motor) {
+        const ax = axes.find(a => a.id === snap.motor.axisId);
+        if (ax) {
+          const { group, rotor, led } = createMotorMesh();
+          scene.add(group);
+          motor = { axisId: ax.id, mesh: group, rotorMesh: rotor, ledMesh: led };
+          syncAxisChildrenTransforms(ax);
+        }
+      }
+
+      if (snap.battery && batteryBox) {
+        batteryBox.x = snap.battery.x;
+        batteryBox.z = snap.battery.z;
+        batteryBox.group.position.set(batteryBox.x, 0, batteryBox.z);
+      }
+
+      updateWire();
+      updatePowerUI();
+      selectObject(null, null);
+      updateSimulation();
+    }
+
+    function copySelected() {
+      if (!selectedObj || selectedObj.type === 'battery' || selectedObj.type === 'motor') {
+        showSnapToast(t('nothingCopyToast'));
+        return;
+      }
+      if (selectedObj.type === 'gear') {
+        const g = selectedObj.ref;
+        clipboard = { type: 'gear', teeth: g.teeth, color: g.color, layer: g.layer, axisId: g.axisId };
+        showSnapToast(t('copiedToast'));
+      } else if (selectedObj.type === 'axis') {
+        const ax = selectedObj.ref;
+        clipboard = {
+          type: 'axis',
+          axis: { x: ax.x, y: ax.y, z: ax.z, quat: ax.quat.toArray(), elevated: ax.elevated },
+          gears: gears.filter(g => g.axisId === ax.id).map(g => ({ teeth: g.teeth, color: g.color, layer: g.layer }))
+        };
+        showSnapToast(t('copiedToast'));
+      } else if (selectedObj.type === 'system') {
+        const ids = selectedObj.ref.axisIds;
+        clipboard = {
+          type: 'system',
+          axes: axes.filter(a => ids.includes(a.id)).map(a => ({
+            origId: a.id, x: a.x, y: a.y, z: a.z, quat: a.quat.toArray(), elevated: a.elevated
+          })),
+          gears: gears.filter(g => ids.includes(g.axisId)).map(g => ({
+            origAxisId: g.axisId, teeth: g.teeth, color: g.color, layer: g.layer
+          }))
+        };
+        showSnapToast(t('copiedToast'));
+      }
+    }
+
+    function pasteClipboard() {
+      if (!clipboard) {
+        showSnapToast(t('nothingPasteToast'));
+        return;
+      }
+      pushUndo();
+
+      if (clipboard.type === 'gear') {
+        let targetAx = null;
+        if (selectedObj && selectedObj.type === 'axis') targetAx = selectedObj.ref;
+        else if (selectedObj && selectedObj.type === 'gear') targetAx = axes.find(a => a.id === selectedObj.ref.axisId);
+
+        let placed = false;
+        if (targetAx) {
+          const validLayers = targetAx.elevated ? [3, 4, 5] : [0, 1, 2, 3, 4, 5];
+          const used = gears.filter(g => g.axisId === targetAx.id).map(g => g.layer);
+          const freeLayer = validLayers.find(l => !used.includes(l));
+          if (freeLayer !== undefined) {
+            spawnGear(clipboard.teeth, targetAx, freeLayer, clipboard.color);
+            placed = true;
+          }
+        }
+        if (!placed) {
+          const srcAx = axes.find(a => a.id === clipboard.axisId);
+          const pos = findFreeAxisPosition(srcAx ? srcAx.x + 3.0 : 0, srcAx ? srcAx.z + 3.0 : 0);
+          const newAx = spawnAxis(pos.x, pos.z, false, false);
+          spawnGear(clipboard.teeth, newAx, 0, clipboard.color);
+        }
+        showSnapToast(t('pastedToast'));
+      } else if (clipboard.type === 'axis') {
+        const pos = findFreeAxisPosition(clipboard.axis.x + 3.5, clipboard.axis.z + 3.5);
+        const q = new THREE.Quaternion().fromArray(clipboard.axis.quat);
+        const newAx = spawnAxis(pos.x, pos.z, clipboard.axis.elevated, false, clipboard.axis.y, q);
+        clipboard.gears.forEach(gd => {
+          spawnGear(gd.teeth, newAx, gd.layer, gd.color);
+        });
+        selectObject('axis', newAx);
+        showSnapToast(t('pastedToast'));
+      } else if (clipboard.type === 'system') {
+        if (clipboard.axes.length === 0) return;
+        const first = clipboard.axes[0];
+        const free = findFreeAxisPosition(first.x + 4.0, first.z + 4.0);
+        const offsetX = free.x - first.x;
+        const offsetZ = free.z - first.z;
+
+        const idMap = {};
+        const newAxisIds = [];
+        clipboard.axes.forEach(ad => {
+          const q = new THREE.Quaternion().fromArray(ad.quat);
+          const nx = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, ad.x + offsetX));
+          const nz = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, ad.z + offsetZ));
+          const newAx = spawnAxis(nx, nz, ad.elevated, false, ad.y, q);
+          idMap[ad.origId] = newAx;
+          newAxisIds.push(newAx.id);
+        });
+        clipboard.gears.forEach(gd => {
+          const targetAx = idMap[gd.origAxisId];
+          if (targetAx) spawnGear(gd.teeth, targetAx, gd.layer, gd.color);
+        });
+        selectObject('system', { axisIds: newAxisIds });
+        showSnapToast(t('pastedToast'));
+      }
+    }
+
+    // =========================================================
+    // 9. TRAIN BUILDER TABLE MODAL (UP TO 10 GEARS)
+    // =========================================================
+    let builderRows = [
+      { teeth: 10, axisMode: 'separate', layer: 0, motor: true },
+      { teeth: 30, axisMode: 'separate', layer: 0, motor: false },
+      { teeth: 15, axisMode: 'same', layer: 1, motor: false },
+      { teeth: 30, axisMode: 'separate', layer: 1, motor: false }
+    ];
+
+    function openBuilderModal() {
+      renderBuilderTable();
+      document.getElementById('builderModal').classList.add('show');
+    }
+
+    function closeBuilderModal() {
+      document.getElementById('builderModal').classList.remove('show');
+    }
+
+    function addBuilderRow() {
+      if (builderRows.length >= 10) return;
+      const last = builderRows[builderRows.length - 1];
+      builderRows.push({
+        teeth: 20,
+        axisMode: 'separate',
+        layer: last ? last.layer : 0,
+        motor: false
+      });
+      renderBuilderTable();
+    }
+
+    function removeBuilderRow(idx) {
+      if (builderRows.length <= 1) return;
+      const wasMotor = builderRows[idx].motor;
+      builderRows.splice(idx, 1);
+      if (wasMotor && builderRows.length > 0) builderRows[0].motor = true;
+      renderBuilderTable();
+    }
+
+    function renderBuilderTable() {
+      const tbody = document.getElementById('builderTbody');
+      tbody.innerHTML = '';
+
+      builderRows.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+
+        const teethOpts = GEAR_TEETH_LIST.map(v =>
+          `<option value="${v}" ${row.teeth === v ? 'selected' : ''}>${v}T</option>`
+        ).join('');
+
+        const axisOpts = idx === 0
+          ? `<option value="separate" selected>${t('sepAxis')}</option>`
+          : `<option value="separate" ${row.axisMode === 'separate' ? 'selected' : ''}>${t('sepAxis')}</option>
+             <option value="same" ${row.axisMode === 'same' ? 'selected' : ''}>${t('samePrevAxis')}</option>`;
+
+        const layerOpts = [0,1,2,3,4,5].map(l =>
+          `<option value="${l}" ${row.layer === l ? 'selected' : ''}>L${l + 1}</option>`
+        ).join('');
+
+        tr.innerHTML = `
+          <td><b>${idx + 1}</b></td>
+          <td><select onchange="builderRows[${idx}].teeth=parseInt(this.value,10)">${teethOpts}</select></td>
+          <td><select ${idx === 0 ? 'disabled' : ''} onchange="builderRows[${idx}].axisMode=this.value">${axisOpts}</select></td>
+          <td><select onchange="builderRows[${idx}].layer=parseInt(this.value,10)">${layerOpts}</select></td>
+          <td style="text-align:center;">
+            <input type="radio" name="motorRowRadio" ${row.motor ? 'checked' : ''} onchange="setBuilderMotorRow(${idx})" />
+          </td>
+          <td>
+            ${builderRows.length > 1 ? `<button class="btn btn-danger" style="padding:2px 6px;" onclick="removeBuilderRow(${idx})">✕</button>` : ''}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('btnAddBuilderRow').disabled = builderRows.length >= 10;
+    }
+
+    function setBuilderMotorRow(idx) {
+      builderRows.forEach((r, i) => r.motor = (i === idx));
+    }
+
+    function generateTrainFromTable() {
+      const axisGroups = [];
+      builderRows.forEach((row, idx) => {
+        if (idx === 0 || row.axisMode === 'separate') {
+          axisGroups.push([{ ...row, rowIdx: idx }]);
+        } else {
+          axisGroups[axisGroups.length - 1].push({ ...row, rowIdx: idx });
+        }
+      });
+
+      for (const grp of axisGroups) {
+        const layers = grp.map(g => g.layer);
+        if (new Set(layers).size !== layers.length) {
+          alert(t('builderLevelConflict'));
+          return;
+        }
+      }
+
+      pushUndo();
+      clearWorkplane(false);
+
+      const axisXPositions = [0];
+      for (let i = 1; i < axisGroups.length; i++) {
+        const prevGrp = axisGroups[i - 1];
+        const currGrp = axisGroups[i];
+        let pairPrev = prevGrp[prevGrp.length - 1];
+        let pairCurr = currGrp[0];
+        for (const pg of prevGrp) {
+          const match = currGrp.find(cg => cg.layer === pg.layer);
+          if (match) { pairPrev = pg; pairCurr = match; break; }
+        }
+        const dist = pitchRadius(pairPrev.teeth) + pitchRadius(pairCurr.teeth);
+        axisXPositions.push(axisXPositions[i - 1] + dist);
+      }
+
+      const totalSpan = axisXPositions[axisXPositions.length - 1] - axisXPositions[0];
+      const offsetX = -totalSpan / 2;
+
+      let motorTargetAxis = null;
+      axisGroups.forEach((grp, aIdx) => {
+        const ax = spawnAxis(axisXPositions[aIdx] + offsetX, 0, false, false);
+        grp.forEach(item => {
+          spawnGear(item.teeth, ax, item.layer);
+          if (item.motor) motorTargetAxis = ax;
+        });
+      });
+
+      if (!motorTargetAxis && axes.length > 0) motorTargetAxis = axes[0];
+      if (motorTargetAxis) spawnMotor(motorTargetAxis, false);
+
+      selectObject(null, null);
+      setCameraView('iso');
+      closeBuilderModal();
+    }
+
+    // =========================================================
+    // 10. FLOATING, DRAGGABLE LEARNING SUMMARY + PDF DOWNLOAD
+    // =========================================================
+    function openSummaryModal() {
+      const box = document.getElementById('summaryFloating');
+      document.getElementById('summaryModalBody').innerHTML = buildLearningSummaryHTML();
+      box.style.left = '';
+      box.style.right = '54px';
+      box.style.top = '66px';
+      box.classList.add('show');
+    }
+
+    function closeSummaryModal() {
+      document.getElementById('summaryFloating').classList.remove('show');
+    }
+
+    // Make Learning Summary box draggable
+    (function initDraggableSummary() {
+      const box = document.getElementById('summaryFloating');
+      const header = document.getElementById('summaryDragHeader');
+      let isDragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      header.addEventListener('pointerdown', (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        isDragging = true;
+        const rect = box.getBoundingClientRect();
+        box.style.left = `${rect.left}px`;
+        box.style.top = `${rect.top}px`;
+        box.style.right = 'auto';
+        origLeft = rect.left;
+        origTop = rect.top;
+        startX = e.clientX;
+        startY = e.clientY;
+        header.setPointerCapture(e.pointerId);
+      });
+
+      header.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const newLeft = Math.max(8, Math.min(window.innerWidth - box.offsetWidth - 8, origLeft + dx));
+        const newTop = Math.max(56, Math.min(window.innerHeight - 60, origTop + dy));
+        box.style.left = `${newLeft}px`;
+        box.style.top = `${newTop}px`;
+      });
+
+      header.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        header.releasePointerCapture(e.pointerId);
+      });
+    })();
+
+    function buildLearningSummaryHTML() {
+      const isZh = lang === 'zh';
+
+      if (!motor || gears.length === 0) {
+        return `<div class="edu-section"><h4>${isZh ? '尚未偵測到完整動力齒輪組' : 'No Complete Gear Train Detected'}</h4>
+          <p>${isZh ? '請先放置齒輪並將馬達連接至其中一條軸心，系統便能為你分析轉速、扭力及計算步驟。' : 'Please place gears on axes and attach the Motor to an axis to generate a full analysis of speed, torque, and calculations.'}</p></div>`;
+      }
+
+      const activeGears = gears.filter(g => g.rpm > 0);
+      if (activeGears.length === 0) {
+        return `<div class="edu-section"><h4>${isZh ? '馬達軸心尚未安裝齒輪' : 'Motor Axis Has No Gears'}</h4>
+          <p>${isZh ? '請在連接馬達的軸心上安裝至少一個齒輪。' : 'Attach at least one gear to the motor axis to transmit motion.'}</p></div>`;
+      }
+
+      const jammed = document.getElementById('statusPill').classList.contains('pill-jam');
+      if (jammed) {
+        return `<div class="edu-section" style="border-color:#ef9a9a; background:#ffebee;">
+          <h4 style="color:#c62828;">${isZh ? '⚠ 齒輪卡死 (Gear Jammed)' : '⚠ Gear Jammed!'}</h4>
+          <p>${isZh ? '目前的齒輪排列形成衝突的迴路（同一齒輪被要求同時以不同方向或不同轉速轉動），導致系統無法轉動。' : 'Your current gear loop creates conflicting speed or rotation directions on the same gear, locking the mechanism.'}</p>
+        </div>`;
+      }
+
+      const firstGear = activeGears[0];
+      const lastGear = activeGears[activeGears.length - 1];
+      const totalRatio = MOTOR_BASE_RPM / lastGear.rpm;
+      const outRpm = lastGear.rpm;
+      const timePerRev = 60 / outRpm;
+      const outDirStr = lastGear.dir === 1 ? (isZh ? '順時針 (CW)' : 'Clockwise (CW)') : (isZh ? '逆時針 (CCW)' : 'Counter-Clockwise (CCW)');
+      const inDirStr = motorDir === 1 ? (isZh ? '順時針 (CW)' : 'Clockwise (CW)') : (isZh ? '逆時針 (CCW)' : 'Counter-Clockwise (CCW)');
+
+      const meshSteps = activeGears.filter(g => g.driverTeeth && g.driverTeeth !== 'Motor' && !g.isCompoundLink);
+      const stepExpr = meshSteps.length > 0
+        ? meshSteps.map(g => `(${g.teeth}/${g.driverTeeth})`).join(' × ')
+        : '1';
+
+      const hasCompound = activeGears.some(g => g.isCompoundLink);
+      const hasIdler = meshSteps.length >= 2 && !hasCompound;
+
+      let speedEffect = '';
+      if (totalRatio > 1.05) {
+        speedEffect = isZh
+          ? `<b>減速增扭</b>：輸出轉速降為輸入的 <b>1/${totalRatio.toFixed(2)}</b>，但輸出扭力放大至約 <b>${totalRatio.toFixed(2)} 倍</b>。`
+          : `<b>Speed Reduction / Torque Gain</b>: Output speed drops to <b>1/${totalRatio.toFixed(2)}</b> of input, while output torque increases by <b>${totalRatio.toFixed(2)}×</b>.`;
+      } else if (totalRatio < 0.95) {
+        speedEffect = isZh
+          ? `<b>加速減扭</b>：輸出轉速提升至輸入的 <b>${(1/totalRatio).toFixed(2)} 倍</b>，但輸出扭力減為約 <b>${totalRatio.toFixed(2)} 倍</b>。`
+          : `<b>Speed Increase / Torque Reduction</b>: Output speed increases to <b>${(1/totalRatio).toFixed(2)}×</b> of input, while output torque drops to <b>${totalRatio.toFixed(2)}×</b>.`;
+      } else {
+        speedEffect = isZh
+          ? `<b>等速傳動 (1:1)</b>：輸出轉速與扭力均與輸入相同，主要用於改變轉動方向或傳遞距離。`
+          : `<b>1:1 Transmission</b>: Output speed and torque match the input; mainly changes direction or shaft distance.`;
+      }
+
+      if (isZh) {
+        return `
+          <div class="edu-section">
+            <h4>1. 系統總覽與轉速效果</h4>
+            <p>輸入齒輪 <b>${firstGear.teeth}T</b>（${MOTOR_BASE_RPM} RPM，${inDirStr}）→ 最終輸出齒輪 <b>${lastGear.teeth}T</b>（<b>${outRpm.toFixed(1)} RPM</b>，每轉 <b>${timePerRev.toFixed(2)} 秒</b>，${outDirStr}）。</p>
+            <p style="margin-top:4px;">${speedEffect}</p>
+          </div>
+          <div class="edu-section">
+            <h4>2. 計算方法</h4>
+            <p>單級齒輪比 = 從動齒數 ÷ 主動齒數；同軸複合齒輪轉速相同（齒輪比相乘）。</p>
+            <div class="edu-formula">
+              總齒輪比 = ${stepExpr} = ${totalRatio.toFixed(2)} (即 1 : ${totalRatio.toFixed(2)})<br>
+              最終轉速 = ${MOTOR_BASE_RPM} RPM ÷ ${totalRatio.toFixed(2)} = ${outRpm.toFixed(1)} RPM
+            </div>
+          </div>
+          <div class="edu-section">
+            <h4>3. 學生學習重點</h4>
+            <ul style="padding-left:18px;">
+              <li>外咬合的一對齒輪，轉動方向必定<b>相反</b>。</li>
+              ${hasIdler ? '<li><b>惰輪效應</b>：中間齒輪的齒數在連乘時會互相抵銷，不影響總齒輪比，只改變轉向。</li>' : ''}
+              ${hasCompound ? '<li><b>複合齒輪</b>：同軸上的兩個齒輪轉速與方向完全相同，能用較小空間獲得極大減速比。</li>' : ''}
+              <li>齒輪比的本質是<b>轉速與扭力的取捨（Trade-off）</b>。</li>
+            </ul>
+          </div>
+        `;
+      } else {
+        return `
+          <div class="edu-section">
+            <h4>1. System Overview &amp; Speed Effect</h4>
+            <p>Input <b>${firstGear.teeth}T</b> (${MOTOR_BASE_RPM} RPM, ${inDirStr}) → Final Output <b>${lastGear.teeth}T</b> (<b>${outRpm.toFixed(1)} RPM</b>, <b>${timePerRev.toFixed(2)} s/rev</b>, ${outDirStr}).</p>
+            <p style="margin-top:4px;">${speedEffect}</p>
+          </div>
+          <div class="edu-section">
+            <h4>2. How the Calculation is Done</h4>
+            <p>Each mesh ratio = Driven Teeth ÷ Driver Teeth. Gears sharing the same axis rotate at the same RPM, so stages multiply together.</p>
+            <div class="edu-formula">
+              Overall Gear Ratio = ${stepExpr} = ${totalRatio.toFixed(2)} (1 : ${totalRatio.toFixed(2)})<br>
+              Final Output Speed = ${MOTOR_BASE_RPM} RPM ÷ ${totalRatio.toFixed(2)} = ${outRpm.toFixed(1)} RPM
+            </div>
+          </div>
+          <div class="edu-section">
+            <h4>3. Key Learning Points for Students</h4>
+            <ul style="padding-left:18px;">
+              <li>Two externally meshed gears always rotate in <b>opposite directions</b>.</li>
+              ${hasIdler ? '<li><b>Idler Gear</b>: Intermediate gears cancel out in the overall ratio and only reverse rotation direction.</li>' : ''}
+              ${hasCompound ? '<li><b>Compound Gears</b>: Two gears locked on the same shaft share the exact same RPM and direction, achieving large ratios compactly.</li>' : ''}
+              <li>Gear trains demonstrate the fundamental <b>Speed vs. Torque trade-off</b>.</li>
+            </ul>
+          </div>
+        `;
+      }
+    }
+
+    function openStudentNameModal() {
+      document.getElementById('studentNameModal').classList.add('show');
+      document.getElementById('stuNameEn').focus();
+    }
+
+    function closeStudentNameModal() {
+      document.getElementById('studentNameModal').classList.remove('show');
+    }
+
+    function confirmStudentDownload() {
+      const nameEn = document.getElementById('stuNameEn').value.trim();
+      const nameZh = document.getElementById('stuNameZh').value.trim();
+      closeStudentNameModal();
+      downloadSummaryPDF(nameEn, nameZh);
+    }
+
+    async function downloadSummaryPDF(nameEn = '', nameZh = '') {
+      showSnapToast(t('pdfGenerating'));
+
+      renderer.render(scene, camera);
+      const screenshotDataUrl = renderer.domElement.toDataURL('image/png');
+
+      const reportDiv = document.createElement('div');
+      reportDiv.style.cssText = `
+        position: fixed; left: -9999px; top: 0; width: 720px; background: #ffffff;
+        padding: 24px; color: #263238; font-family: 'Segoe UI', 'Microsoft JhengHei', Arial, sans-serif;
+      `;
+      const isZh = lang === 'zh';
+      const studentDisplay = [
+        nameEn ? `<b>Student Name (EN):</b> ${nameEn}` : '',
+        nameZh ? `<b>學生姓名 (中文):</b> ${nameZh}` : ''
+      ].filter(Boolean).join(' &nbsp;&nbsp;|&nbsp;&nbsp; ');
+
+      reportDiv.innerHTML = `
+        <div style="border-bottom:2px solid #1e88e5; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+          <h2 style="color:#1a237e; font-size:20px; margin:0;">${isZh ? '3D 齒輪組學習重點報告' : '3D Gear Train Learning Summary'}</h2>
+          <span style="font-size:12px; color:#607d8b;">${new Date().toLocaleDateString()}</span>
+        </div>
+        ${studentDisplay ? `<div style="margin-bottom:12px; font-size:13px; color:#1e293b; background:#f1f5f9; padding:7px 12px; border-radius:6px;">${studentDisplay}</div>` : ''}
+        <div style="text-align:center; margin-bottom:16px; border:1px solid #d8e0e8; border-radius:8px; padding:8px; background:#f8fafc;">
+          <img src="${screenshotDataUrl}" style="max-width:100%; max-height:300px; border-radius:6px; display:block; margin:0 auto;" />
+        </div>
+        <div>${buildLearningSummaryHTML()}</div>
+        <div style="margin-top:20px; padding-top:10px; border-top:1px solid #d8e0e8; text-align:center; font-style:italic; color:#455a64; font-size:12px;">
+          The Education University of Hong Kong (EdUHK)
+        </div>
+      `;
+      document.body.appendChild(reportDiv);
+
+      try {
+        const canvas = await html2canvas(reportDiv, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 10;
+        const maxW = pageW - margin * 2;
+        const maxH = pageH - margin * 2;
+
+        let drawW = maxW;
+        let drawH = (canvas.height * drawW) / canvas.width;
+        if (drawH > maxH) {
+          drawH = maxH;
+          drawW = (canvas.width * drawH) / canvas.height;
+        }
+
+        pdf.addImage(imgData, 'PNG', (pageW - drawW) / 2, margin, drawW, drawH);
+        pdf.save('gear-train-learning-summary.pdf');
+        showSnapToast(t('pdfDone'));
+      } finally {
+        document.body.removeChild(reportDiv);
+      }
+    }
+
+    // =========================================================
+    // 11. CLEAR CONFIRMATION & PALETTE / SPAWN
+    // =========================================================
+    function promptClearWorkplane() {
+      if (axes.length === 0 && gears.length === 0 && !motor) {
+        clearWorkplane(false);
+        return;
+      }
+      document.getElementById('clearConfirmModal').classList.add('show');
+    }
+
+    function closeClearModal() {
+      document.getElementById('clearConfirmModal').classList.remove('show');
+    }
+
+    function initPalette() {
+      const grid = document.getElementById('gearPalette');
+      grid.innerHTML = '';
+      GEAR_TEETH_LIST.forEach(teeth => {
+        const card = document.createElement('div');
+        card.className = 'part-card';
+        card.onclick = () => { pushUndo(); spawnGear(teeth); };
+        card.innerHTML = `
+          <div class="part-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32">
+              <circle cx="16" cy="16" r="11" fill="#b8bec6" stroke="#64748b" stroke-width="2.5" stroke-dasharray="3 2"/>
+              <circle cx="16" cy="16" r="5" fill="${teeth >= 15 ? '#fdd835' : '#90a4ae'}"/>
+              <rect x="14" y="14" width="4" height="4" fill="#37474f"/>
+            </svg>
+          </div>
+          <div class="part-label">${teeth}T ${t('gearSuffix')}</div>
+          <div class="part-sub">${teeth} ${t('teeth')}</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function showSnapToast(msg) {
+      const el = document.getElementById('snapBadge');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 1500);
+    }
+
+    function spawnAxis(x = null, z = null, elevated = false, recordUndo = true, y = 0, quat = null) {
+      if (recordUndo && x === null) pushUndo();
+      const id = idCounter++;
+      if (x === null || z === null) {
+        const pos = findFreeAxisPosition(0, 0);
+        x = pos.x;
+        z = pos.z;
+      }
+      const { group, shaftSpinGroup, selRing, shaftMesh, baseMesh } = createAxisMesh(elevated);
+      const q = quat ? quat.clone() : new THREE.Quaternion();
+      group.position.set(x, y, z);
+      group.quaternion.copy(q);
+      scene.add(group);
+
+      const ax = {
+        id, x, y, z, quat: q, elevated, mesh: group, shaftSpinGroup,
+        selRing, shaftMesh, baseMesh, rpm: 0, dir: 1, phase: 0
+      };
+      axes.push(ax);
+      selectObject('axis', ax);
+      updateSimulation();
+      return ax;
+    }
+
+    function spawnGear(teeth, targetAxis = null, targetLayer = null, colorHex = '#b8bec6') {
+      let ax = targetAxis;
+      if (!ax) {
+        if (selectedObj && selectedObj.type === 'axis') ax = selectedObj.ref;
+        else if (selectedObj && selectedObj.type === 'gear') ax = axes.find(a => a.id === selectedObj.ref.axisId);
+        else {
+          ax = axes.find(a => gears.filter(g => g.axisId === a.id).length < (a.elevated ? 3 : 6));
+          if (!ax) ax = spawnAxis(null, null, false, false);
+        }
+      }
+
+      const validLayers = ax.elevated ? [3, 4, 5] : [0, 1, 2, 3, 4, 5];
+      const usedLayers = gears.filter(g => g.axisId === ax.id).map(g => g.layer);
+      let layer = targetLayer;
+      if (layer === null) {
+        layer = validLayers.find(l => !usedLayers.includes(l));
+        if (layer === undefined) {
+          ax = spawnAxis(null, null, false, false);
+          layer = 0;
+        }
+      }
+
+      const { group, spinGroup, bodyMats, labelSprite, speedSprite, selRing } = createGearMesh(teeth, colorHex);
+      scene.add(group);
+
+      const g = {
+        id: idCounter++,
+        teeth,
+        color: colorHex,
+        axisId: ax.id,
+        layer,
+        mesh: group,
+        spinGroup,
+        bodyMats,
+        labelSprite,
+        speedSprite,
+        selRing,
+        rpm: 0,
+        dir: 1,
+        phase: 0,
+        isJammed: false,
+        driverTeeth: null,
+        isCompoundLink: false
+      };
+      gears.push(g);
+      syncAxisChildrenTransforms(ax);
+      selectObject('gear', g);
+      updateSimulation();
+      return g;
+    }
+
+    function spawnMotor(targetAxis = null, recordUndo = true) {
+      let ax = targetAxis;
+      if (!ax) {
+        if (selectedObj && selectedObj.type === 'axis') ax = selectedObj.ref;
+        else if (selectedObj && selectedObj.type === 'gear') ax = axes.find(a => a.id === selectedObj.ref.axisId);
+        else if (axes.length > 0) ax = axes[0];
+        else ax = spawnAxis(0, 0, false, false);
+      }
+
+      if (recordUndo) pushUndo();
+      if (motor) scene.remove(motor.mesh);
+
+      const { group, rotor, led } = createMotorMesh();
+      scene.add(group);
+
+      motor = { axisId: ax.id, mesh: group, rotorMesh: rotor, ledMesh: led };
+      syncAxisChildrenTransforms(ax);
+      updateWire();
+      updatePowerUI();
+      selectObject('motor', motor);
+      updateSimulation();
+    }
+
+    function clearWorkplane(recordUndo = true) {
+      if (recordUndo && (axes.length > 0 || gears.length > 0 || motor)) pushUndo();
+      axes.forEach(a => scene.remove(a.mesh));
+      gears.forEach(g => scene.remove(g.mesh));
+      if (motor) scene.remove(motor.mesh);
+      if (wireMesh) scene.remove(wireMesh);
+      axes = [];
+      gears = [];
+      motor = null;
+      wireMesh = null;
+      motorOn = false;
+      updatePowerUI();
+      selectObject(null, null);
+      updateSimulation();
+    }
+
+    // =========================================================
+    // 12. SYSTEM SELECTION, 3D ROTATION (X, Y, Z ±90°) & HEIGHT
+    // =========================================================
+    function selectConnectedSystem(startAxisId) {
+      const visitedAxes = new Set([startAxisId]);
+      const queue = [startAxisId];
+      while (queue.length > 0) {
+        const axId = queue.shift();
+        const axGears = gears.filter(g => g.axisId === axId);
+        for (const mg of axGears) {
+          for (const og of gears) {
+            if (visitedAxes.has(og.axisId)) continue;
+            if (checkGearsMesh(mg, og).meshed) {
+              visitedAxes.add(og.axisId);
+              queue.push(og.axisId);
+            }
+          }
+        }
+      }
+      selectObject('system', { axisIds: Array.from(visitedAxes) });
+    }
+
+    function rotateAxisXYZ(axisId, worldAxisName, deg) {
+      const ax = axes.find(a => a.id === axisId);
+      if (!ax) return;
+      pushUndo();
+
+      const axisVec = worldAxisName === 'x' ? new THREE.Vector3(1,0,0) :
+                      worldAxisName === 'y' ? new THREE.Vector3(0,1,0) :
+                                              new THREE.Vector3(0,0,1);
+      const qRot = new THREE.Quaternion().setFromAxisAngle(axisVec, (deg * Math.PI) / 180);
+
+      const pivotOffset = new THREE.Vector3(0, 2.4, 0).applyQuaternion(ax.quat);
+      const pivotWorld = new THREE.Vector3(ax.x, ax.y, ax.z).add(pivotOffset);
+
+      ax.quat.premultiply(qRot).normalize();
+      const newOffset = new THREE.Vector3(0, 2.4, 0).applyQuaternion(ax.quat);
+      const newPos = pivotWorld.clone().sub(newOffset);
+
+      ax.x = newPos.x;
+      ax.y = Math.max(0, Math.min(MAX_AXIS_HEIGHT, newPos.y));
+      ax.z = newPos.z;
+
+      syncAxisChildrenTransforms(ax);
+      selectObject('axis', ax);
+      updateSimulation();
+    }
+
+    function rotateSelectedSystemXYZ(worldAxisName, deg) {
+      if (!selectedObj || selectedObj.type !== 'system') return;
+      const sysAxes = axes.filter(a => selectedObj.ref.axisIds.includes(a.id));
+      if (sysAxes.length === 0) return;
+
+      pushUndo();
+
+      const axisVec = worldAxisName === 'x' ? new THREE.Vector3(1,0,0) :
+                      worldAxisName === 'y' ? new THREE.Vector3(0,1,0) :
+                                              new THREE.Vector3(0,0,1);
+      const qRot = new THREE.Quaternion().setFromAxisAngle(axisVec, (deg * Math.PI) / 180);
+
+      let c = new THREE.Vector3();
+      sysAxes.forEach(a => {
+        const mid = new THREE.Vector3(0, 2.4, 0).applyQuaternion(a.quat).add(new THREE.Vector3(a.x, a.y, a.z));
+        c.add(mid);
+      });
+      c.divideScalar(sysAxes.length);
+
+      let minY = Infinity;
+      const tempPositions = sysAxes.map(a => {
+        const rel = new THREE.Vector3(a.x, a.y, a.z).sub(c).applyQuaternion(qRot).add(c);
+        a.quat.premultiply(qRot).normalize();
+        if (rel.y < minY) minY = rel.y;
+        return rel;
+      });
+
+      const liftY = minY < 0 ? -minY : 0;
+      sysAxes.forEach((a, idx) => {
+        a.x = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, tempPositions[idx].x));
+        a.y = Math.min(MAX_AXIS_HEIGHT, tempPositions[idx].y + liftY);
+        a.z = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, tempPositions[idx].z));
+        syncAxisChildrenTransforms(a);
+      });
+
+      selectObject('system', selectedObj.ref);
+      updateSimulation();
+    }
+
+    function setAxisHeight(axisId, newY) {
+      const ax = axes.find(a => a.id === axisId);
+      if (!ax) return;
+      ax.y = Math.max(0, Math.min(MAX_AXIS_HEIGHT, parseFloat(newY)));
+      syncAxisChildrenTransforms(ax);
+      const valEl = document.getElementById('axisHeightVal');
+      const sliderEl = document.getElementById('axisHeightSlider');
+      if (valEl) valEl.textContent = ax.y.toFixed(2);
+      if (sliderEl) sliderEl.value = ax.y;
+      updateAlignmentGuides(ax.id);
+      updateSimulation();
+    }
+
+    function setSystemHeight(newMinY) {
+      if (!selectedObj || selectedObj.type !== 'system') return;
+      const sysAxes = axes.filter(a => selectedObj.ref.axisIds.includes(a.id));
+      if (sysAxes.length === 0) return;
+
+      let minY = Infinity, maxY = -Infinity;
+      sysAxes.forEach(a => {
+        if (a.y < minY) minY = a.y;
+        if (a.y > maxY) maxY = a.y;
+      });
+
+      let dy = parseFloat(newMinY) - minY;
+      if (minY + dy < 0) dy = -minY;
+      if (maxY + dy > MAX_AXIS_HEIGHT) dy = MAX_AXIS_HEIGHT - maxY;
+
+      sysAxes.forEach(a => {
+        a.y += dy;
+        syncAxisChildrenTransforms(a);
+      });
+
+      const valEl = document.getElementById('sysHeightVal');
+      const sliderEl = document.getElementById('sysHeightSlider');
+      if (valEl) valEl.textContent = (minY + dy).toFixed(2);
+      if (sliderEl) sliderEl.value = (minY + dy).toFixed(2);
+      updateSimulation();
+    }
+
+    function nudgeSystemHeight(delta) {
+      if (!selectedObj || selectedObj.type !== 'system') return;
+      const sysAxes = axes.filter(a => selectedObj.ref.axisIds.includes(a.id));
+      if (sysAxes.length === 0) return;
+      pushUndo();
+      const minY = Math.min(...sysAxes.map(a => a.y));
+      setSystemHeight(minY + delta);
+    }
+
+    function toggleAxisElevation(axisId) {
+      const ax = axes.find(a => a.id === axisId);
+      if (!ax) return;
+      pushUndo();
+      ax.elevated = !ax.elevated;
+
+      scene.remove(ax.mesh);
+      const { group, shaftSpinGroup, selRing, shaftMesh, baseMesh } = createAxisMesh(ax.elevated);
+      scene.add(group);
+      ax.mesh = group;
+      ax.shaftSpinGroup = shaftSpinGroup;
+      ax.selRing = selRing;
+      ax.shaftMesh = shaftMesh;
+      ax.baseMesh = baseMesh;
+
+      if (ax.elevated) {
+        gears.filter(g => g.axisId === ax.id && g.layer < 3).forEach(g => {
+          const used = gears.filter(o => o.axisId === ax.id && o.id !== g.id).map(o => o.layer);
+          const free = [3, 4, 5].find(l => !used.includes(l));
+          if (free !== undefined) g.layer = free;
+        });
+      }
+      syncAxisChildrenTransforms(ax);
+      selectObject('axis', ax);
+      updateSimulation();
+    }
+
+    function setGearColor(gearId, hex) {
+      const g = gears.find(o => o.id === gearId);
+      if (!g) return;
+      pushUndo();
+      g.color = hex;
+      g.bodyMats[0].color.set(hex);
+      selectObject('gear', g);
+    }
+
+    // =========================================================
+    // 13. MAGNETIC SNAPPING, ANTI-OVERLAP & DRAG-AND-DROP
+    // =========================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    let dragging = null;
+
+    function getPointerNDC(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    function findHitObject(e) {
+      getPointerNDC(e);
+      raycaster.setFromCamera(pointer, camera);
+
+      if (batteryBox && raycaster.intersectObject(batteryBox.switchMesh, false).length > 0) {
+        return { type: 'powerSwitch', distance: 0 };
+      }
+
+      // Collect closest raycast intersection across all parts so individual gears are always selectable
+      const candidates = [];
+
+      for (const g of gears) {
+        const hits = raycaster.intersectObject(g.spinGroup, true);
+        if (hits.length > 0) candidates.push({ type: 'gear', ref: g, distance: hits[0].distance });
+      }
+      if (motor) {
+        const hits = raycaster.intersectObject(motor.mesh, true);
+        if (hits.length > 0) candidates.push({ type: 'motor', ref: motor, distance: hits[0].distance });
+      }
+      for (const a of axes) {
+        const hits = raycaster.intersectObject(a.mesh, true);
+        if (hits.length > 0) candidates.push({ type: 'axis', ref: a, distance: hits[0].distance });
+      }
+      if (batteryBox) {
+        const hits = raycaster.intersectObject(batteryBox.group, true);
+        if (hits.length > 0) candidates.push({ type: 'battery', ref: batteryBox, distance: hits[0].distance });
+      }
+
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => a.distance - b.distance);
+      return candidates[0];
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const hit = findHitObject(e);
+      if (!hit) {
+        selectObject(null, null);
+        return;
+      }
+
+      if (hit.type === 'powerSwitch') {
+        togglePower();
+        return;
+      }
+
+      controls.enabled = false;
+      const intersectPt = new THREE.Vector3();
+      raycaster.ray.intersectPlane(dragPlane, intersectPt);
+
+      if (selectedObj && selectedObj.type === 'system') {
+        const hitAxisId = hit.type === 'axis' ? hit.ref.id : (hit.type === 'gear' || hit.type === 'motor' ? hit.ref.axisId : null);
+        if (hitAxisId !== null && selectedObj.ref.axisIds.includes(hitAxisId)) {
+          const preSnap = captureState();
+          const initialPositions = {};
+          let minInitX = Infinity, maxInitX = -Infinity, minInitZ = Infinity, maxInitZ = -Infinity;
+          let minInitY = Infinity, maxInitY = -Infinity;
+
+          selectedObj.ref.axisIds.forEach(id => {
+            const ax = axes.find(a => a.id === id);
+            if (!ax) return;
+            initialPositions[id] = { x: ax.x, y: ax.y, z: ax.z };
+            if (ax.y < minInitY) minInitY = ax.y;
+            if (ax.y > maxInitY) maxInitY = ax.y;
+
+            let rMargin = 0.75;
+            gears.filter(g => g.axisId === id).forEach(g => {
+              const gp = getGearWorldPos(g);
+              const gr = pitchRadius(g.teeth) + 0.2;
+              minInitX = Math.min(minInitX, gp.x - gr);
+              maxInitX = Math.max(maxInitX, gp.x + gr);
+              minInitZ = Math.min(minInitZ, gp.z - gr);
+              maxInitZ = Math.max(maxInitZ, gp.z + gr);
+            });
+            const tip = new THREE.Vector3(0, MOTOR_Y, 0).applyQuaternion(ax.quat).add(new THREE.Vector3(ax.x, ax.y, ax.z));
+            minInitX = Math.min(minInitX, ax.x - rMargin, tip.x - rMargin);
+            maxInitX = Math.max(maxInitX, ax.x + rMargin, tip.x + rMargin);
+            minInitZ = Math.min(minInitZ, ax.z - rMargin, tip.z - rMargin);
+            maxInitZ = Math.max(maxInitZ, ax.z + rMargin, tip.z + rMargin);
+          });
+
+          dragging = {
+            type: 'system',
+            axisIds: [...selectedObj.ref.axisIds],
+            startPtX: intersectPt.x,
+            startPtZ: intersectPt.z,
+            startClientY: e.clientY,
+            initialPositions,
+            dxMin: -CANVAS_LIMIT - minInitX,
+            dxMax: CANVAS_LIMIT - maxInitX,
+            dzMin: -CANVAS_LIMIT - minInitZ,
+            dzMax: CANVAS_LIMIT - maxInitZ,
+            dyMin: -minInitY,
+            dyMax: MAX_AXIS_HEIGHT - maxInitY,
+            minInitY,
+            preSnap,
+            moved: false
+          };
+          return;
+        }
+      }
+
+      selectObject(hit.type, hit.ref);
+
+      let refX = 0, refY = 0, refZ = 0;
+      if (hit.type === 'axis') { refX = hit.ref.x; refY = hit.ref.y; refZ = hit.ref.z; }
+      else if (hit.type === 'gear' || hit.type === 'motor') {
+        const ax = axes.find(a => a.id === hit.ref.axisId);
+        refX = ax.x; refY = ax.y; refZ = ax.z;
+      } else if (hit.type === 'battery') {
+        refX = hit.ref.x; refZ = hit.ref.z;
+      }
+
+      dragging = {
+        type: hit.type,
+        ref: hit.ref,
+        offsetX: refX - intersectPt.x,
+        offsetZ: refZ - intersectPt.z,
+        startClientY: e.clientY,
+        startY: refY,
+        preSnap: captureState(),
+        moved: false
+      };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      getPointerNDC(e);
+      raycaster.setFromCamera(pointer, camera);
+      const pt = new THREE.Vector3();
+      if (!raycaster.ray.intersectPlane(dragPlane, pt)) return;
+
+      dragging.moved = true;
+
+      if (dragging.type === 'system') {
+        if (e.shiftKey) {
+          let dy = (dragging.startClientY - e.clientY) * 0.05;
+          dy = Math.max(dragging.dyMin, Math.min(dragging.dyMax, dy));
+          dragging.axisIds.forEach(id => {
+            const ax = axes.find(a => a.id === id);
+            const init = dragging.initialPositions[id];
+            if (!ax || !init) return;
+            ax.y = init.y + dy;
+            syncAxisChildrenTransforms(ax);
+          });
+          const slider = document.getElementById('sysHeightSlider');
+          const valEl = document.getElementById('sysHeightVal');
+          if (slider) slider.value = (dragging.minInitY + dy).toFixed(2);
+          if (valEl) valEl.textContent = (dragging.minInitY + dy).toFixed(2);
+          updateSimulation();
+          return;
+        }
+
+        let dx = pt.x - dragging.startPtX;
+        let dz = pt.z - dragging.startPtZ;
+        if (dragging.dxMin <= dragging.dxMax) dx = Math.max(dragging.dxMin, Math.min(dragging.dxMax, dx));
+        else dx = 0;
+        if (dragging.dzMin <= dragging.dzMax) dz = Math.max(dragging.dzMin, Math.min(dragging.dzMax, dz));
+        else dz = 0;
+
+        dragging.axisIds.forEach(id => {
+          const ax = axes.find(a => a.id === id);
+          const init = dragging.initialPositions[id];
+          if (!ax || !init) return;
+          ax.x = init.x + dx;
+          ax.z = init.z + dz;
+          syncAxisChildrenTransforms(ax);
+        });
+        updateSimulation();
+        return;
+      }
+
+      let nx = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, pt.x + dragging.offsetX));
+      let nz = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, pt.z + dragging.offsetZ));
+
+      if (dragging.type === 'battery') {
+        dragging.ref.x = Math.max(-19, Math.min(19, nx));
+        dragging.ref.z = Math.max(-19, Math.min(19, nz));
+        dragging.ref.group.position.set(dragging.ref.x, 0, dragging.ref.z);
+        updateWire();
+        return;
+      }
+
+      if (dragging.type === 'motor') {
+        let bestAx = null, bestD = 3.0;
+        for (const a of axes) {
+          const mPos = new THREE.Vector3(0, MOTOR_Y, 0).applyQuaternion(a.quat).add(new THREE.Vector3(a.x, a.y, a.z));
+          const d = Math.hypot(nx - mPos.x, nz - mPos.z);
+          if (d < bestD) { bestD = d; bestAx = a; }
+        }
+        if (bestAx) {
+          dragging.ref.axisId = bestAx.id;
+          syncAxisChildrenTransforms(bestAx);
+          snapRing.position.set(bestAx.x, 0.05, bestAx.z);
+          snapRing.visible = true;
+          updateSimulation();
+        } else {
+          dragging.ref.mesh.position.set(nx, MOTOR_Y, nz);
+          snapRing.visible = false;
+        }
+        return;
+      }
+
+      if (dragging.type === 'gear') {
+        let bestAx = null, bestD = 2.5;
+        for (const a of axes) {
+          const d = Math.hypot(nx - a.x, nz - a.z);
+          if (d < bestD) { bestD = d; bestAx = a; }
+        }
+        if (bestAx) {
+          const g = dragging.ref;
+          if (g.axisId !== bestAx.id) {
+            const validLayers = bestAx.elevated ? [3, 4, 5] : [0, 1, 2, 3, 4, 5];
+            const used = gears.filter(o => o.axisId === bestAx.id).map(o => o.layer);
+            if (!validLayers.includes(g.layer) || used.includes(g.layer)) {
+              const free = validLayers.find(l => !used.includes(l));
+              if (free !== undefined) g.layer = free;
+            }
+            g.axisId = bestAx.id;
+          }
+          syncAxisChildrenTransforms(bestAx);
+          snapRing.position.set(bestAx.x, 0.05, bestAx.z);
+          snapRing.visible = true;
+          updateAlignmentGuides(bestAx.id);
+          updateSimulation();
+        } else {
+          dragging.ref.mesh.position.set(nx, LAYER_HEIGHTS[dragging.ref.layer], nz);
+          snapRing.visible = false;
+        }
+        return;
+      }
+
+      if (dragging.type === 'axis') {
+        const ax = dragging.ref;
+
+        if (e.shiftKey) {
+          const dy = (dragging.startClientY - e.clientY) * 0.05;
+          ax.y = Math.max(0, Math.min(MAX_AXIS_HEIGHT, dragging.startY + dy));
+          syncAxisChildrenTransforms(ax);
+          const slider = document.getElementById('axisHeightSlider');
+          const valEl = document.getElementById('axisHeightVal');
+          if (slider) slider.value = ax.y;
+          if (valEl) valEl.textContent = ax.y.toFixed(2);
+          updateAlignmentGuides(ax.id);
+          updateSimulation();
+          return;
+        }
+
+        const myGears = gears.filter(g => g.axisId === ax.id);
+        const myDir = getAxisWorldDir(ax);
+        let snapped = false;
+
+        ax.x = nx;
+        ax.z = nz;
+
+        for (const mg of myGears) {
+          const mgLocalOffset = new THREE.Vector3(0, LAYER_HEIGHTS[mg.layer], 0).applyQuaternion(ax.quat);
+          const mgPos = new THREE.Vector3(nx, ax.y, nz).add(mgLocalOffset);
+
+          for (const og of gears) {
+            if (og.axisId === ax.id) continue;
+            const oAx = axes.find(a => a.id === og.axisId);
+            const oDir = getAxisWorldDir(oAx);
+            const ogPos = getGearWorldPos(og);
+            const r1 = pitchRadius(mg.teeth);
+            const r2 = pitchRadius(og.teeth);
+            const dot = myDir.dot(oDir);
+
+            if (Math.abs(dot) > 0.95) {
+              const diff = mgPos.clone().sub(ogPos);
+              const axialOffset = diff.dot(oDir);
+              if (Math.abs(axialOffset) < 0.75) {
+                const radial = diff.clone().sub(oDir.clone().multiplyScalar(axialOffset));
+                const currDist = radial.length();
+                const targetDist = r1 + r2;
+
+                if ((Math.abs(currDist - targetDist) < 1.15 || currDist < targetDist) && currDist > 0.01) {
+                  radial.normalize().multiplyScalar(targetDist);
+                  const snappedMgPos = ogPos.clone().add(radial);
+                  nx = snappedMgPos.x - mgLocalOffset.x;
+                  nz = snappedMgPos.z - mgLocalOffset.z;
+                  if (Math.abs(snappedMgPos.y - mgLocalOffset.y) < 0.75) {
+                    ax.y = Math.max(0, Math.min(MAX_AXIS_HEIGHT, snappedMgPos.y - mgLocalOffset.y));
+                  }
+                  snapped = true;
+                  snapRing.position.set(nx, 0.05, nz);
+                  snapRing.visible = true;
+                  showSnapToast(t('meshedToast', mg.teeth, og.teeth));
+                  break;
+                }
+              }
+            } else if (Math.abs(dot) < 0.15) {
+              const D = ogPos.clone().sub(mgPos);
+              const s1 = D.dot(myDir) >= 0 ? 1 : -1;
+              const s2 = D.dot(oDir) >= 0 ? 1 : -1;
+              const targetMgPos = ogPos.clone()
+                .sub(myDir.clone().multiplyScalar(s1 * r2))
+                .sub(oDir.clone().multiplyScalar(s2 * r1));
+
+              if (mgPos.distanceTo(targetMgPos) < 1.35) {
+                nx = targetMgPos.x - mgLocalOffset.x;
+                nz = targetMgPos.z - mgLocalOffset.z;
+                if (Math.abs(targetMgPos.y - mgLocalOffset.y) < 1.0 && targetMgPos.y - mgLocalOffset.y >= -0.05) {
+                  ax.y = Math.max(0, Math.min(MAX_AXIS_HEIGHT, targetMgPos.y - mgLocalOffset.y));
+                }
+                snapped = true;
+                snapRing.position.set(nx, 0.05, nz);
+                snapRing.visible = true;
+                showSnapToast(t('meshed90Toast', mg.teeth, og.teeth));
+                break;
+              }
+            }
+          }
+          if (snapped) break;
+        }
+
+        if (!snapped) snapRing.visible = false;
+
+        ax.x = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, nx));
+        ax.z = Math.max(-CANVAS_LIMIT, Math.min(CANVAS_LIMIT, nz));
+        syncAxisChildrenTransforms(ax);
+        updateAlignmentGuides(ax.id);
+        updateSimulation();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (dragging) {
+        if (dragging.moved) {
+          undoStack.push(dragging.preSnap);
+          if (undoStack.length > 40) undoStack.shift();
+        }
+        if (dragging.type === 'gear' || dragging.type === 'motor') {
+          const ax = axes.find(a => a.id === dragging.ref.axisId);
+          if (ax) syncAxisChildrenTransforms(ax);
+        }
+        dragging = null;
+        snapRing.visible = false;
+        controls.enabled = true;
+        updateSimulation();
+      }
+    });
+
+    // =========================================================
+    // 14. INSPECTOR & DISTINGUISHED SELECTION HIGHLIGHTING
+    // =========================================================
+    function selectObject(type, ref) {
+      selectedObj = type ? { type, ref } : null;
+
+      // 1. Axis highlighting: ONLY when axis or system is selected (NOT when a single gear is selected)
+      axes.forEach(a => {
+        let active = false;
+        if (type === 'axis' && ref.id === a.id) active = true;
+        if (type === 'system' && ref.axisIds.includes(a.id)) active = true;
+        if (a.selRing) a.selRing.visible = active;
+        if (a.shaftMesh) {
+          a.shaftMesh.material.color.setHex(active ? 0x0288d1 : 0x37474f);
+          a.shaftMesh.material.emissive.setHex(active ? 0x01579b : 0x000000);
+        }
+        if (a.baseMesh) {
+          a.baseMesh.material.color.setHex(active ? 0x29b6f6 : (a.elevated ? 0xff9800 : 0x546e7a));
+        }
+      });
+
+      // 2. Single Gear highlighting: orange-gold ring around ONLY that gear + subtle emissive glow
+      gears.forEach(g => {
+        const isGearSel = (type === 'gear' && ref.id === g.id);
+        if (g.selRing) g.selRing.visible = isGearSel;
+        if (g.bodyMats && g.bodyMats[0]) {
+          g.bodyMats[0].emissive.setHex(isGearSel ? 0x3b2200 : 0x000000);
+        }
+      });
+
+      if (type === 'axis') updateAlignmentGuides(ref.id);
+      else if (type === 'gear') updateAlignmentGuides(ref.axisId);
+      else clearAlignmentGuides();
+
+      const insp = document.getElementById('inspector');
+      const title = document.getElementById('inspTitle');
+      const body = document.getElementById('inspBody');
+      const delBtn = document.getElementById('btnInspDel');
+
+      if (!selectedObj) {
+        insp.classList.remove('active');
+        return;
+      }
+
+      insp.classList.add('active');
+      delBtn.style.display = (type === 'battery') ? 'none' : 'inline-flex';
+
+      if (type === 'gear') {
+        title.innerHTML = t('gearTitle', ref.teeth);
+        const ax = axes.find(a => a.id === ref.axisId);
+        const sameAxisGears = gears.filter(g => g.axisId === ref.axisId).sort((a, b) => a.layer - b.layer);
+
+        let layersHtml = '';
+        for (let l = 0; l < 6; l++) {
+          const disabled = (ax && ax.elevated && l < 3) ? 'disabled style="opacity:0.4;cursor:not-allowed;"' : '';
+          layersHtml += `<button class="layer-btn ${ref.layer===l?'active':''}" ${disabled} onclick="setGearLayer(${l})">L${l+1}</button>`;
+        }
+        const swatchesHtml = GEAR_COLOR_PRESETS.map(c =>
+          `<div class="swatch ${ref.color.toLowerCase()===c?'active':''}" style="background:${c};" onclick="setGearColor(${ref.id}, '${c}')"></div>`
+        ).join('');
+
+        let sameAxisHtml = '';
+        if (sameAxisGears.length > 1) {
+          sameAxisHtml = `
+            <div style="margin-top:6px; font-weight:700; color:#263238;">${t('gearsOnAxisLbl')}</div>
+            <div class="gear-switch-list">
+              ${sameAxisGears.map(sg => `<button class="gear-switch-btn ${sg.id===ref.id?'active':''}" onclick="selectObject('gear', gears.find(o=>o.id===${sg.id}))">${sg.teeth}T (L${sg.layer+1})</button>`).join('')}
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div>${t('layerHelp')}</div>
+          <div class="layer-btns">${layersHtml}</div>
+          <div style="margin-top:6px; font-weight:700; color:#263238;">${t('gearColorLbl')}</div>
+          <div class="color-swatches">
+            ${swatchesHtml}
+            <input type="color" value="${ref.color}" onchange="setGearColor(${ref.id}, this.value)" style="width:26px;height:24px;border:none;background:none;cursor:pointer;" title="Custom Colour"/>
+          </div>
+          ${sameAxisHtml}
+          <div class="insp-actions">
+            <button class="btn" onclick="selectObject('axis', axes.find(a=>a.id===${ref.axisId}))">${t('selectAxisBtn', ref.axisId)}</button>
+            <button class="btn btn-primary" onclick="spawnMotor(axes.find(a=>a.id===${ref.axisId}))">${t('placeMotorHere')}</button>
+            <button class="btn" onclick="selectConnectedSystem(${ref.axisId})">${t('selectConnected')}</button>
+          </div>
+        `;
+      } else if (type === 'axis') {
+        const axGears = gears.filter(g => g.axisId === ref.id).sort((a, b) => a.layer - b.layer);
+        title.innerHTML = t('axisTitle', ref.id);
+
+        const gearButtonsHtml = axGears.length > 0
+          ? `<div style="margin:6px 0 2px; font-weight:700; color:#263238;">${t('gearsOnAxisLbl')}</div>
+             <div class="gear-switch-list">
+               ${axGears.map(sg => `<button class="gear-switch-btn" onclick="selectObject('gear', gears.find(o=>o.id===${sg.id}))">⚙ ${sg.teeth}T (L${sg.layer+1})</button>`).join('')}
+             </div>`
+          : '';
+
+        body.innerHTML = `
+          <div style="margin-bottom:4px;">${t('attachedGears', axGears.length)}</div>
+          <div style="font-size:11px; color:#0277bd; margin-bottom:4px;">${t('axisDragHelp')}</div>
+          ${gearButtonsHtml}
+          <div class="height-row">
+            <span style="font-weight:700; font-size:11px;">${t('heightLbl')}</span>
+            <input id="axisHeightSlider" type="range" min="0" max="${MAX_AXIS_HEIGHT}" step="0.25" value="${ref.y}" oninput="setAxisHeight(${ref.id}, this.value)" />
+            <span id="axisHeightVal" style="font-weight:700; min-width:34px; text-align:right;">${ref.y.toFixed(2)}</span>
+          </div>
+
+          <div style="font-weight:700; color:#263238; margin-top:6px;">${t('rotateAxisLbl')}</div>
+          <div class="rot-xyz-grid">
+            <span class="rot-axis-lbl">X</span>
+            <button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'x', -90)">↺ -90°</button>
+            <button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'x', 90)">↻ +90°</button>
+            <span class="rot-axis-lbl">Y</span>
+            <button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'y', -90)">↺ -90°</button>
+            <button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'y', 90)">↻ +90°</button>
+            <span class="rot-axis-lbl">Z</span>
+            <button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'z', -90)">↺ -90°</button>
+            <button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'z', 90)">↻ +90°</button>
+          </div>
+
+          <div class="insp-actions">
+            <button class="btn btn-primary" onclick="spawnMotor(axes.find(a=>a.id===${ref.id}))">${t('placeMotorHere')}</button>
+            <button class="btn" onclick="toggleAxisElevation(${ref.id})">${ref.elevated ? t('elevateAxis') : t('groundAxis')}</button>
+            <button class="btn" onclick="selectConnectedSystem(${ref.id})">${t('selectConnected')}</button>
+          </div>
+        `;
+      } else if (type === 'motor') {
+        title.textContent = t('motorTitle');
+        body.innerHTML = `<div>${t('motorHelp')}</div>`;
+      } else if (type === 'battery') {
+        title.textContent = t('batteryTitle');
+        body.innerHTML = `<div>${t('batteryHelp')}</div>`;
+      } else if (type === 'system') {
+        const sysAxes = axes.filter(a => ref.axisIds.includes(a.id));
+        const minY = sysAxes.length > 0 ? Math.min(...sysAxes.map(a => a.y)) : 0;
+        const maxY = sysAxes.length > 0 ? Math.max(...sysAxes.map(a => a.y)) : 0;
+        const maxSliderY = Math.max(0, MAX_AXIS_HEIGHT - (maxY - minY));
+
+        title.innerHTML = t('sysTitle', ref.axisIds.length);
+        body.innerHTML = `
+          <div style="margin-bottom:6px; font-size:11px; color:#2e7d32;">${t('dragSysTip')}</div>
+          <div class="height-row">
+            <span style="font-weight:700; font-size:11px;">${t('heightLbl')}</span>
+            <button class="btn" style="padding:2px 6px;" onclick="nudgeSystemHeight(-0.5)">▼</button>
+            <input id="sysHeightSlider" type="range" min="0" max="${maxSliderY.toFixed(2)}" step="0.25" value="${minY.toFixed(2)}" oninput="setSystemHeight(this.value)" />
+            <button class="btn" style="padding:2px 6px;" onclick="nudgeSystemHeight(0.5)">▲</button>
+            <span id="sysHeightVal" style="font-weight:700; min-width:34px; text-align:right;">${minY.toFixed(2)}</span>
+          </div>
+          <div style="font-weight:700; color:#263238; margin-top:6px;">${t('rotateSys')}</div>
+          <div class="rot-xyz-grid">
+            <span class="rot-axis-lbl">X</span>
+            <button class="btn" onclick="rotateSelectedSystemXYZ('x', -90)">↺ -90°</button>
+            <button class="btn" onclick="rotateSelectedSystemXYZ('x', 90)">↻ +90°</button>
+            <span class="rot-axis-lbl">Y</span>
+            <button class="btn" onclick="rotateSelectedSystemXYZ('y', -90)">↺ -90°</button>
+            <button class="btn" onclick="rotateSelectedSystemXYZ('y', 90)">↻ +90°</button>
+            <span class="rot-axis-lbl">Z</span>
+            <button class="btn" onclick="rotateSelectedSystemXYZ('z', -90)">↺ -90°</button>
+            <button class="btn" onclick="rotateSelectedSystemXYZ('z', 90)">↻ +90°</button>
+          </div>
+        `;
+      }
+    }
+
+    function setGearLayer(layer) {
+      if (!selectedObj || selectedObj.type !== 'gear') return;
+      const g = selectedObj.ref;
+      const conflict = gears.find(o => o.id !== g.id && o.axisId === g.axisId && o.layer === layer);
+      if (conflict) {
+        showSnapToast(t('layerOccupied', layer + 1));
+        return;
+      }
+      pushUndo();
+      g.layer = layer;
+      const ax = axes.find(a => a.id === g.axisId);
+      syncAxisChildrenTransforms(ax);
+      selectObject('gear', g);
+      updateSimulation();
+    }
+
+    function deleteSelected() {
+      if (!selectedObj || selectedObj.type === 'battery') return;
+      pushUndo();
+      const { type, ref } = selectedObj;
+      if (type === 'gear') {
+        scene.remove(ref.mesh);
+        gears = gears.filter(g => g.id !== ref.id);
+      } else if (type === 'axis') {
+        gears.filter(g => g.axisId === ref.id).forEach(g => scene.remove(g.mesh));
+        gears = gears.filter(g => g.axisId !== ref.id);
+        if (motor && motor.axisId === ref.id) {
+          scene.remove(motor.mesh);
+          motor = null;
+          updateWire();
+        }
+        scene.remove(ref.mesh);
+        axes = axes.filter(a => a.id !== ref.id);
+      } else if (type === 'motor') {
+        scene.remove(motor.mesh);
+        motor = null;
+        updateWire();
+      } else if (type === 'system') {
+        const ids = ref.axisIds;
+        gears.filter(g => ids.includes(g.axisId)).forEach(g => scene.remove(g.mesh));
+        gears = gears.filter(g => !ids.includes(g.axisId));
+        if (motor && ids.includes(motor.axisId)) {
+          scene.remove(motor.mesh);
+          motor = null;
+          updateWire();
+        }
+        axes.filter(a => ids.includes(a.id)).forEach(a => scene.remove(a.mesh));
+        axes = axes.filter(a => !ids.includes(a.id));
+      }
+      selectObject(null, null);
+      updateSimulation();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.key.toLowerCase() === 'z')) {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyC' || e.key.toLowerCase() === 'c')) {
+        e.preventDefault();
+        copySelected();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyV' || e.key.toLowerCase() === 'v')) {
+        e.preventDefault();
+        pasteClipboard();
+        return;
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        deleteSelected();
+      }
+    });
+
+    // =========================================================
+    // 15. 3D GEAR MESHING PHYSICS & EXACT TOOTH PHASE ALIGNMENT
+    // =========================================================
+    function checkGearsMesh(g1, g2) {
+      if (g1.axisId === g2.axisId) return { meshed: false };
+      const ax1 = axes.find(a => a.id === g1.axisId);
+      const ax2 = axes.find(a => a.id === g2.axisId);
+      if (!ax1 || !ax2) return { meshed: false };
+
+      const p1 = getGearWorldPos(g1);
+      const p2 = getGearWorldPos(g2);
+      const u1 = getAxisWorldDir(ax1);
+      const u2 = getAxisWorldDir(ax2);
+      const r1 = pitchRadius(g1.teeth);
+      const r2 = pitchRadius(g2.teeth);
+
+      const D = p2.clone().sub(p1);
+      const dot = u1.dot(u2);
+
+      if (Math.abs(dot) > 0.95) {
+        const axialOffset = Math.abs(D.dot(u1));
+        if (axialOffset > 0.45) return { meshed: false };
+        const radial = D.clone().sub(u1.clone().multiplyScalar(D.dot(u1)));
+        const radialDist = radial.length();
+        const idealDist = r1 + r2;
+        if (radialDist >= idealDist - 0.15 && radialDist <= idealDist + 0.35) {
+          return {
+            meshed: true,
+            isParallel: true,
+            dirMult: dot > 0 ? -1 : 1
+          };
+        }
+      } else if (Math.abs(dot) < 0.15) {
+        const d1 = D.dot(u1);
+        const d2 = -D.dot(u2);
+        const W = new THREE.Vector3().crossVectors(u1, u2).normalize();
+        const dw = Math.abs(D.dot(W));
+
+        if (Math.abs(Math.abs(d1) - r2) < 0.42 && Math.abs(Math.abs(d2) - r1) < 0.42 && dw < 0.42) {
+          const sign = (d1 * d2) >= 0 ? -1 : 1;
+          return {
+            meshed: true,
+            isParallel: false,
+            dirMult: sign
+          };
+        }
+      }
+
+      return { meshed: false };
+    }
+
+    function computeDrivenPhase(g1, g2, res) {
+      const ax1 = axes.find(a => a.id === g1.axisId);
+      const ax2 = axes.find(a => a.id === g2.axisId);
+      const p1 = getGearWorldPos(g1);
+      const p2 = getGearWorldPos(g2);
+      const Dworld = p2.clone().sub(p1);
+
+      let v1World, v2World;
+      if (res.isParallel) {
+        v1World = Dworld.clone();
+        v2World = Dworld.clone().negate();
+      } else {
+        const u1 = getAxisWorldDir(ax1);
+        const u2 = getAxisWorldDir(ax2);
+        v1World = u2.clone().multiplyScalar(Dworld.dot(u2) >= 0 ? 1 : -1);
+        v2World = u1.clone().multiplyScalar(Dworld.dot(u1) <= 0 ? 1 : -1);
+      }
+
+      const dLocal1 = v1World.applyQuaternion(ax1.quat.clone().invert());
+      const dLocal2 = v2World.applyQuaternion(ax2.quat.clone().invert());
+
+      const alpha1 = Math.atan2(-dLocal1.z, dLocal1.x);
+      const alpha2 = Math.atan2(-dLocal2.z, dLocal2.x);
+
+      const step1 = (Math.PI * 2) / g1.teeth;
+      const step2 = (Math.PI * 2) / g2.teeth;
+
+      const toothDelta1 = g1.phase - alpha1 + 0.42 * step1;
+      return alpha2 + 0.08 * step2 + res.dirMult * toothDelta1 * (g1.teeth / g2.teeth);
+    }
+
+    function updateSimulation() {
+      gears.forEach(g => {
+        g.rpm = 0;
+        g.dir = 1;
+        g.isJammed = false;
+        g.driverTeeth = null;
+        g.isCompoundLink = false;
+      });
+      axes.forEach(a => {
+        a.rpm = 0;
+        a.dir = 1;
+        a.phase = 0;
+      });
+
+      const tableWrap = document.getElementById('tableWrap');
+      const sumRatioEl = document.getElementById('sumRatio');
+      const sumOutEl = document.getElementById('sumOutput');
+
+      if (!motor || gears.length === 0) {
+        gears.forEach(g => updateSpeedSprite(g));
+        tableWrap.innerHTML = `<div class="empty-msg">${t('emptyNoMotor')}</div>`;
+        sumRatioEl.textContent = '—';
+        sumOutEl.textContent = '—';
+        updateStatusPill(false);
+        return;
+      }
+
+      const visited = new Set();
+      const queue = [];
+      const orderedTrain = [];
+      let jammed = false;
+
+      const motorGears = gears.filter(g => g.axisId === motor.axisId);
+      if (motorGears.length === 0) {
+        const mAx = axes.find(a => a.id === motor.axisId);
+        if (mAx) { mAx.rpm = MOTOR_BASE_RPM; mAx.dir = motorDir; mAx.phase = 0; }
+        gears.forEach(g => updateSpeedSprite(g));
+        tableWrap.innerHTML = `<div class="empty-msg">${t('emptyNoGear', motor.axisId)}</div>`;
+        sumRatioEl.textContent = '—';
+        sumOutEl.textContent = '—';
+        updateStatusPill(false);
+        return;
+      }
+
+      simTime = 0;
+
+      motorGears.forEach(g => {
+        g.rpm = MOTOR_BASE_RPM;
+        g.dir = motorDir;
+        g.phase = 0;
+        g.driverTeeth = 'Motor';
+        visited.add(g.id);
+        queue.push(g);
+        orderedTrain.push(g);
+      });
+
+      while (queue.length > 0) {
+        const curr = queue.shift();
+
+        for (const other of gears) {
+          if (other.axisId === curr.axisId && other.id !== curr.id) {
+            if (!visited.has(other.id)) {
+              other.rpm = curr.rpm;
+              other.dir = curr.dir;
+              other.phase = curr.phase;
+              other.driverTeeth = curr.teeth;
+              other.isCompoundLink = true;
+              visited.add(other.id);
+              queue.push(other);
+              orderedTrain.push(other);
+            }
+          }
+        }
+
+        for (const other of gears) {
+          if (other.axisId === curr.axisId) continue;
+          const res = checkGearsMesh(curr, other);
+          if (res.meshed) {
+            const newRpm = curr.rpm * (curr.teeth / other.teeth);
+            const newDir = curr.dir * res.dirMult;
+
+            if (!visited.has(other.id)) {
+              other.rpm = newRpm;
+              other.dir = newDir;
+              other.phase = computeDrivenPhase(curr, other, res);
+              other.driverTeeth = curr.teeth;
+              other.isCompoundLink = false;
+              visited.add(other.id);
+              queue.push(other);
+              orderedTrain.push(other);
+            } else {
+              if (Math.abs(other.rpm - newRpm) > 0.1 || other.dir !== newDir) {
+                jammed = true;
+                other.isJammed = true;
+              }
+            }
+          }
+        }
+      }
+
+      gears.forEach(g => {
+        g.spinGroup.rotation.y = g.phase;
+        updateSpeedSprite(g);
+      });
+
+      axes.forEach(a => {
+        const ag = gears.find(g => g.axisId === a.id && g.rpm > 0);
+        if (ag) {
+          a.rpm = ag.rpm;
+          a.dir = ag.dir;
+          a.phase = ag.phase;
+        } else if (motor && motor.axisId === a.id) {
+          a.rpm = MOTOR_BASE_RPM;
+          a.dir = motorDir;
+          a.phase = 0;
+        }
+        if (a.shaftSpinGroup) a.shaftSpinGroup.rotation.y = a.phase;
+      });
+
+      updateStatusPill(jammed);
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>${t('thGear')}</th>
+              <th>${t('thRatio')}</th>
+              <th>${t('thDir')}</th>
+              <th>${t('thTime')}</th>
+              <th>${showRelSpeed ? t('thRel') : t('thSpeed')}</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      orderedTrain.forEach(g => {
+        const timePerRev = g.rpm > 0 ? (60 / g.rpm).toFixed(2) : '—';
+        const rpmStr = g.rpm > 0 ? g.rpm.toFixed(1) : '0.0';
+        const rel = g.rpm > 0 ? g.rpm / MOTOR_BASE_RPM : 0;
+        const relStr = `${parseFloat(rel.toFixed(2))}X`;
+
+        const dirHtml = g.dir === 1
+          ? `<span class="dir-cw">${t('cwShort')}</span>`
+          : `<span class="dir-ccw">${t('ccwShort')}</span>`;
+
+        let ratioHtml = '';
+        if (g.driverTeeth === 'Motor') {
+          ratioHtml = `<span style="color:#1e88e5;font-weight:700;">${t('motorInput')}</span><br><small>1 : 1.00</small>`;
+        } else if (g.isCompoundLink) {
+          ratioHtml = `<span class="compound-tag">${t('sameAxis')}</span><br><small>${t('compound')}</small>`;
+        } else {
+          const ratio = (g.teeth / g.driverTeeth).toFixed(2);
+          ratioHtml = `<b>${g.driverTeeth} / ${g.teeth}</b><br><small>1 : ${ratio}</small>`;
+        }
+
+        html += `
+          <tr>
+            <td>
+              <span class="gear-tag">${g.teeth}T</span><br>
+              <small style="color:#607d8b;">Ax#${g.axisId} · L${g.layer+1}</small>
+            </td>
+            <td>${ratioHtml}</td>
+            <td>${dirHtml}</td>
+            <td><b>${timePerRev} s</b></td>
+            <td>${showRelSpeed ? `<span class="rel-tag">${relStr}</span>` : `<b>${rpmStr}</b>`}</td>
+          </tr>
+        `;
+      });
+
+      html += `</tbody></table>`;
+      tableWrap.innerHTML = html;
+
+      const lastGear = orderedTrain[orderedTrain.length - 1];
+      if (lastGear && lastGear.rpm > 0) {
+        const totalRatio = MOTOR_BASE_RPM / lastGear.rpm;
+        const relLast = parseFloat((lastGear.rpm / MOTOR_BASE_RPM).toFixed(2));
+        sumRatioEl.textContent = `1 : ${totalRatio.toFixed(2)}`;
+        sumOutEl.textContent = showRelSpeed
+          ? `${relLast}X (${lastGear.rpm.toFixed(1)} RPM)`
+          : `${lastGear.rpm.toFixed(1)} RPM (${(60/lastGear.rpm).toFixed(2)}s)`;
+      } else {
+        sumRatioEl.textContent = '—';
+        sumOutEl.textContent = '—';
+      }
+    }
+
+    function updateStatusPill(jammed) {
+      const pill = document.getElementById('statusPill');
+      if (jammed) {
+        pill.className = 'status-pill pill-jam';
+        pill.textContent = t('jammed');
+      } else if (motorOn) {
+        pill.className = 'status-pill pill-on';
+        pill.textContent = t('running');
+      } else {
+        pill.className = 'status-pill pill-off';
+        pill.textContent = t('stopped');
+      }
+    }
+
+    // =========================================================
+    // 16. POWER, DIRECTION & PRESETS
+    // =========================================================
+    function togglePower() {
+      motorOn = !motorOn;
+      updatePowerUI();
+      updateWire();
+      updateSimulation();
+    }
+
+    function updatePowerUI() {
+      const btn = document.getElementById('btnPower');
+      if (motorOn) {
+        btn.classList.add('on');
+        btn.textContent = t('motorOn');
+      } else {
+        btn.classList.remove('on');
+        btn.textContent = t('motorOff');
+      }
+
+      if (batteryBox) {
+        batteryBox.switchMesh.material.color.setHex(motorOn ? 0x43a047 : 0xe53935);
+        batteryBox.switchMesh.position.y = motorOn ? 1.12 : 1.18;
+      }
+      if (motor) {
+        motor.ledMesh.material.color.setHex(motorOn ? 0x00e676 : 0x455a64);
+        motor.ledMesh.material.emissive.setHex(motorOn ? 0x00c853 : 0x000000);
+      }
+    }
+
+    function toggleMotorDir() {
+      motorDir = -motorDir;
+      document.getElementById('btnDir').textContent = motorDir === 1 ? t('cw') : t('ccw');
+      updateSimulation();
+    }
+
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      pushUndo();
+      loadPreset(val);
+      e.target.value = '';
+    });
+
+    function loadPreset(type) {
+      clearWorkplane(false);
+      if (type === 'simple') {
+        const a1 = spawnAxis(-2.5, 0, false, false);
+        const d12 = pitchRadius(10) + pitchRadius(30);
+        const a2 = spawnAxis(-2.5 + d12, 0, false, false);
+        spawnGear(10, a1, 0);
+        spawnGear(30, a2, 0);
+        spawnMotor(a1, false);
+      } else if (type === 'idler') {
+        const x1 = -5;
+        const d12 = pitchRadius(15) + pitchRadius(20);
+        const d23 = pitchRadius(20) + pitchRadius(30);
+        const a1 = spawnAxis(x1, 0, false, false);
+        const a2 = spawnAxis(x1 + d12, 0, false, false);
+        const a3 = spawnAxis(x1 + d12 + d23, 0, false, false);
+        spawnGear(15, a1, 0);
+        spawnGear(20, a2, 0);
+        spawnGear(30, a3, 0);
+        spawnMotor(a1, false);
+      } else if (type === 'compound') {
+        const x1 = -6;
+        const d12 = pitchRadius(10) + pitchRadius(30);
+        const d23 = pitchRadius(10) + pitchRadius(40);
+        const a1 = spawnAxis(x1, 0, false, false);
+        const a2 = spawnAxis(x1 + d12, 0, false, false);
+        const a3 = spawnAxis(x1 + d12 + d23, 0, false, false);
+        spawnGear(10, a1, 0);
+        spawnGear(30, a2, 0);
+        spawnGear(10, a2, 1);
+        spawnGear(40, a3, 1);
+        spawnMotor(a1, false);
+      } else if (type === 'perpendicular') {
+        const r20 = pitchRadius(20);
+        const r30 = pitchRadius(30);
+        const qHoriz = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
+        const a1 = spawnAxis(-4, 0, false, false, 2.2, qHoriz);
+        spawnGear(20, a1, 2);
+        spawnMotor(a1, false);
+
+        const g1x = -4 + LAYER_HEIGHTS[2];
+        const a2 = spawnAxis(g1x + r30, 0, false, false, 2.2 + r20 - LAYER_HEIGHTS[3]);
+        spawnGear(30, a2, 3);
+      }
+      selectObject(null, null);
+      setCameraView('iso');
+    }
+
+    function setCameraView(view) {
+      controls.target.set(0, 1.5, 0);
+      if (view === 'iso') camera.position.set(16, 19, 24);
+      else if (view === 'top') camera.position.set(0, 34, 0.01);
+      else if (view === 'front') camera.position.set(0, 8, 28);
+      controls.update();
+    }
+
+    // =========================================================
+    // 17. ANIMATION LOOP
+    // =========================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05) * simSpeedScale;
+
+      if (motorOn && !document.getElementById('statusPill').classList.contains('pill-jam')) {
+        simTime += dt;
+        gears.forEach(g => {
+          if (g.rpm > 0) {
+            const radPerSec = (g.rpm * Math.PI * 2) / 60;
+            g.spinGroup.rotation.y = g.phase - g.dir * radPerSec * simTime;
+          }
+        });
+        axes.forEach(a => {
+          if (a.rpm > 0 && a.shaftSpinGroup) {
+            const radPerSec = (a.rpm * Math.PI * 2) / 60;
+            a.shaftSpinGroup.rotation.y = a.phase - a.dir * radPerSec * simTime;
+          }
+        });
+        if (motor) {
+          const mRad = (MOTOR_BASE_RPM * Math.PI * 2) / 60;
+          motor.rotorMesh.rotation.y = -motorDir * mRad * simTime;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', resizeViewport);
+
+    // Initialize
+    createBatteryBox();
+    applyLanguage();
+    loadPreset('simple');
+    animate();
+  </script>
+</body>
+</html>
