@@ -892,15 +892,11 @@
     let accessories = [];
     let axes = [], gears = [], motor = null, batteryBox = null, wireMesh = null;
     let selectedObj = null, clipboard = null, idCounter = 1, undoStack = [];
-    let wireSettings = {side:0, reach:0, lift:0, slack:1.0};
-    let wireHandles = [], wireHandleGroup = new THREE.Group();
-    let wireControlPoints = [];
 
     let currentOrderedTrain = [], selectedOutputGearId = null;
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.add(wireHandleGroup);
     scene.background = new THREE.Color(0xe9f1f7);
 
     const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 500);
@@ -1554,9 +1550,6 @@
       const el=document.getElementById('batteryHeightValue');if(el)el.textContent=batteryBox.y.toFixed(2);
       updateWire();
     }
-    function resetWireSettings() {
-      wireSettings={side:0,reach:0,lift:0,slack:1};updateWire();
-    }
     function getWireObstacles() {
       const obstacles=[];
       // Each obstacle is a conservative bounding sphere or capsule, with an
@@ -1612,17 +1605,8 @@
       }
       return true;
     }
-    function clearWireHandles() {
-      wireHandleGroup.clear();wireHandles=[];
-    }
-    function makeWireHandle(point,index) {
-      const mesh=new THREE.Mesh(new THREE.SphereGeometry(0.29,16,12),new THREE.MeshStandardMaterial({color:0x0288d1,emissive:0x01579b,emissiveIntensity:0.2}));
-      mesh.position.copy(point);mesh.userData.wireHandle=index;
-      wireHandleGroup.add(mesh);wireHandles.push(mesh);
-    }
     function updateWire() {
       if(wireMesh){scene.remove(wireMesh);wireMesh.geometry.dispose();wireMesh.material.dispose();wireMesh=null;}
-      clearWireHandles();
       if(!motor||!batteryBox)return;
       const ax=axes.find(a=>a.id===motor.axisId);if(!ax)return;
       const u=getAxisWorldDir(ax);
@@ -1640,7 +1624,7 @@
       const bExit=batteryTerminal.clone().add(new THREE.Vector3(0,0,2.0));
       const mExit=motorTerminal.clone().addScaledVector(side,1.65);
       const start=bExit.clone().setY(groundY),end=mExit.clone().setY(groundY);
-      const cell=0.55,min=-21,max=21,N=Math.round((max-min)/cell)+1;
+      const cell=0.4,min=-21,max=21,N=Math.round((max-min)/cell)+1;
       const key=(x,z)=>z*N+x;
       const clamp=v=>Math.max(0,Math.min(N-1,Math.round((v-min)/cell)));
       const toGrid=p=>[clamp(p.x),clamp(p.z)];
@@ -1654,14 +1638,8 @@
         }
         return false;
       };
-      // A* search around obstacles. User dragging sets a preferred waypoint;
-      // the path remains constrained by the collision map.
-      const waypoints=[];
-      if(wireSettings.side||wireSettings.reach){
-        const delta=end.clone().sub(start),normal=new THREE.Vector3(-delta.z,0,delta.x).normalize();
-        const mid=start.clone().lerp(end,0.5).addScaledVector(normal,wireSettings.side).addScaledVector(delta.normalize(),wireSettings.reach);
-        waypoints.push(mid);
-      }
+      // A* finds the shortest unobstructed route on the low-level grid.
+      // No user waypoint, drag handle, or adjustable slack is involved.
       const route=(from,to)=>{
         const [x0,z0]=toGrid(from),[x1,z1]=toGrid(to);
         const begin=key(x0,z0),goal=key(x1,z1);
@@ -1690,18 +1668,13 @@
         while(k!==begin){points.push(fromGrid(k%N,Math.floor(k/N)));k=prev.get(k);if(k===undefined)return null;}
         points.push(fromGrid(x0,z0));return points.reverse();
       };
-      let path=[],current=start;
-      for(const target of [...waypoints,end]){
-        const segment=route(current,target);
-        if(!segment){path=[];break;}
-        if(path.length)segment.shift();path.push(...segment);current=target;
-      }
+      const path=route(start,end)||[];
       if(!path.length){
         // Fall back to an overhead path when the floor is completely blocked.
-        const high=Math.max(7,...obstacles.map(o=>o.type==='capsule'?Math.max(o.a.y,o.b.y)+3:o.center.y+(o.radius||o.half||1)+3));
+        const high=Math.max(batteryTerminal.y,motorTerminal.y,groundY)+2.5;
         const pts=[batteryTerminal,bExit,bExit.clone().setY(high),mExit.clone().setY(high),mExit,motorTerminal];
         wireMesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,0.075,8,false),new THREE.MeshStandardMaterial({color:motorOn?0xef5350:0x607d8b}));
-        scene.add(wireMesh);makeWireHandle(pts[2].clone().lerp(pts[3],0.5),2);return;
+        scene.add(wireMesh);return;
       }
       // Compress collinear grid steps to make a smooth-looking, low wire.
       const simplified=[path[0]];
@@ -1718,8 +1691,6 @@
       for(let i=1;i<pts.length;i++)curve.add(new THREE.LineCurve3(pts[i-1],pts[i]));
       wireMesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(64,pts.length*4),0.075,8,false),new THREE.MeshStandardMaterial({color:motorOn?0xef5350:0x607d8b}));
       scene.add(wireMesh);
-      const middle=simplified[Math.floor(simplified.length/2)];
-      makeWireHandle(middle,2);
     }
     function toggleLabels() {
       showLabels = !showLabels;
@@ -1790,7 +1761,6 @@
           accessories: accessories.map(p=>({id:p.id,kind:p.kind,axisId:p.axisId,layer:p.layer,size:p.size,blades:p.blades||3})),
         motor: motor ? { axisId: motor.axisId, layer: motor.layer } : null,
         battery: batteryBox ? { x: batteryBox.x, y:batteryBox.y||0, z: batteryBox.z } : null,
-          wireSettings:{...wireSettings}
       });
     }
 
@@ -1838,7 +1808,7 @@
               gears.forEach(g => scene.remove(g.mesh));
         accessories.forEach(p=>scene.remove(p.mesh));
       if (motor) scene.remove(motor.mesh);
-      if (wireMesh) scene.remove(wireMesh);
+      if (wireMesh) {scene.remove(wireMesh);wireMesh.geometry.dispose();wireMesh.material.dispose();}
       axes = []; gears = []; accessories = []; motor = null; wireMesh = null; currentOrderedTrain = []; selectedOutputGearId = null;
 
       idCounter = snap.idCounter || 1;
@@ -1895,7 +1865,6 @@
           batteryBox.group.position.set(batteryBox.x, batteryBox.y, batteryBox.z);
       }
 
-      wireSettings=Object.assign({side:0,reach:0,lift:0,slack:1},snap.wireSettings||{});
         updateWire(); updatePowerUI(); selectObject(null, null); updateSimulation();
     }
 
@@ -2633,7 +2602,7 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
               gears.forEach(g => scene.remove(g.mesh));
         accessories.forEach(p=>scene.remove(p.mesh));
       if (motor) scene.remove(motor.mesh);
-      if (wireMesh) scene.remove(wireMesh);
+      if (wireMesh) {scene.remove(wireMesh);wireMesh.geometry.dispose();wireMesh.material.dispose();}
       axes = []; gears = []; accessories = []; motor = null; wireMesh = null; currentOrderedTrain = []; selectedOutputGearId = null; motorOn = false;
       updatePowerUI(); selectObject(null, null); updateSpeedCallouts(); updateSimulation();
     }
@@ -2790,7 +2759,6 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
     function findHitObject(e) {
       getPointerNDC(e); raycaster.setFromCamera(pointer, camera);
       if (batteryBox && raycaster.intersectObject(batteryBox.switchMesh, false).length > 0) return { type: 'powerSwitch', distance: 0 };
-      for(const h of wireHandles){const hits=raycaster.intersectObject(h,false);if(hits.length)return {type:'wireHandle',ref:h,distance:hits[0].distance};}
       const candidates = [];
               for(const p of accessories){const hits=raycaster.intersectObject(p.spinGroup,true);if(hits.length)candidates.push({type:'accessory',ref:p,distance:hits[0].distance});}
         for (const g of gears) { const hits = raycaster.intersectObject(g.spinGroup, true); if (hits.length > 0) candidates.push({ type: 'gear', ref: g, distance: hits[0].distance }); }
@@ -2807,7 +2775,6 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
       const hit = findHitObject(e);
       if (!hit) { selectObject(null, null); return; }
       if (hit.type === 'powerSwitch') { togglePower(); return; }
-      if(hit.type==='wireHandle'){controls.enabled=false;dragging={type:'wireHandle',ref:hit.ref,startClientY:e.clientY,startClientX:e.clientX,original:{...wireSettings},preSnap:captureState(),moved:false};return;}
 
       controls.enabled = false;
       const intersectPt = new THREE.Vector3();
@@ -2857,14 +2824,7 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
       if (!dragging) return;
       getPointerNDC(e); raycaster.setFromCamera(pointer, camera);
       const pt = new THREE.Vector3();
-      if (!raycaster.ray.intersectPlane(dragPlane, pt) && !['motor','wireHandle'].includes(dragging.type)) return;
-      if(dragging.type==='wireHandle'){
-        const dragX=e.clientX-dragging.startClientX;
-        const dragY=e.clientY-dragging.startClientY;
-        wireSettings.side=Math.max(-15,Math.min(15,dragging.original.side+dragX*0.04));
-        wireSettings.reach=Math.max(-15,Math.min(15,dragging.original.reach+dragY*0.04));
-        dragging.moved=true;updateWire();return;
-      }
+      if (!raycaster.ray.intersectPlane(dragPlane, pt) && dragging.type!=='motor') return;
       dragging.moved = true;
 
       if (dragging.type === 'system') {
