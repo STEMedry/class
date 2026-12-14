@@ -1744,10 +1744,72 @@
       }
     }
 
+    // Gear sound: put the four MP3 files beside this HTML file.
+    // The actual audio playbackRate follows the same 0.1x-2x time scale
+    // used by the visual simulation. Disabling pitch preservation makes
+    // slower playback sound slower rather than only stretching its duration.
+    const GEAR_AUDIO_FILES = {
+      low: 'gear_low.mp3', normal: 'gear_normal.mp3',
+      mid: 'gear_mid.mp3', high: 'gear_high.mp3'
+    };
+    const gearAudio = new Audio();
+    gearAudio.loop = true;
+    gearAudio.preload = 'auto';
+    gearAudio.volume = 0.55;
+    gearAudio.preservesPitch = false;
+    gearAudio.mozPreservesPitch = false;
+    gearAudio.webkitPreservesPitch = false;
+    let currentGearSound = '';
+    let gearAudioRequest = 0;
+    let gearSoundUnavailable = false;
+    function gearSoundForCount(count) {
+      if(count <= 3) return 'low';
+      if(count <= 6) return 'normal';
+      if(count <= 9) return 'mid';
+      return 'high';
+    }
+    function stopGearSound() {
+      ++gearAudioRequest;
+      gearAudio.pause();
+      gearAudio.currentTime = 0;
+    }
+    function syncGearSound() {
+      const jammed = document.getElementById('statusPill').classList.contains('pill-jam');
+      if(!motorOn || !motor || gears.length === 0 || jammed) {
+        stopGearSound(); return;
+      }
+      const kind = gearSoundForCount(gears.length);
+      const file = GEAR_AUDIO_FILES[kind];
+      if(currentGearSound !== file) {
+        currentGearSound = file;
+        gearAudio.pause();
+        gearAudio.src = file;
+        gearAudio.load();
+        gearSoundUnavailable = false;
+      }
+      gearAudio.playbackRate = Math.max(0.1, Math.min(2, simSpeedScale));
+      if(gearSoundUnavailable || !gearAudio.paused) return;
+      const request = ++gearAudioRequest;
+      const promise = gearAudio.play();
+      if(promise && typeof promise.catch === 'function') {
+        promise.catch(error => {
+          if(request !== gearAudioRequest) return;
+          if(error && error.name === 'NotAllowedError') return; // browser gesture needed
+          gearSoundUnavailable = true; // missing or unsupported MP3; keep simulation running
+          console.warn('Gear sound could not play:', file, error);
+        });
+      }
+    }
+    gearAudio.addEventListener('error', () => {
+      gearSoundUnavailable = true;
+      gearAudio.pause();
+      console.warn('Gear sound file unavailable:', currentGearSound);
+    });
     function setSimSpeed(val) {
       simSpeedScale = Math.max(0.1, Math.min(2.0, parseFloat(val)));
       document.getElementById('slowMoSlider').value = simSpeedScale;
       document.getElementById('slowMoVal').textContent = `${simSpeedScale.toFixed(1)}x`;
+      syncGearSound();
       document.querySelectorAll('.slowmo-btn').forEach(btn => {
         btn.classList.toggle('active', Math.abs(parseFloat(btn.textContent) - simSpeedScale) < 0.05);
       });
@@ -2604,7 +2666,7 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
       if (motor) scene.remove(motor.mesh);
       if (wireMesh) {scene.remove(wireMesh);wireMesh.geometry.dispose();wireMesh.material.dispose();}
       axes = []; gears = []; accessories = []; motor = null; wireMesh = null; currentOrderedTrain = []; selectedOutputGearId = null; motorOn = false;
-      updatePowerUI(); selectObject(null, null); updateSpeedCallouts(); updateSimulation();
+      stopGearSound(); updatePowerUI(); selectObject(null, null); updateSpeedCallouts(); updateSimulation();
     }
 
     function selectConnectedSystem(startAxisId) {
@@ -3095,15 +3157,15 @@ if(dragging.type==='accessory'){
         gears.filter(g => g.axisId === ref.id).forEach(g => scene.remove(g.mesh));
                   gears = gears.filter(g => g.axisId !== ref.id);
           accessories.filter(p=>p.axisId===ref.id).forEach(p=>scene.remove(p.mesh));accessories=accessories.filter(p=>p.axisId!==ref.id);
-        if (motor && motor.axisId === ref.id) { scene.remove(motor.mesh); motor = null; updateWire(); }
+        if (motor && motor.axisId === ref.id) { scene.remove(motor.mesh); motor = null; stopGearSound(); updateWire(); }
         scene.remove(ref.mesh); axes = axes.filter(a => a.id !== ref.id);
-      } else if (type === 'motor') { scene.remove(motor.mesh); motor = null; updateWire(); }
+      } else if (type === 'motor') { scene.remove(motor.mesh); motor = null; stopGearSound(); updateWire(); }
       else if (type === 'system') {
         const ids = ref.axisIds;
         gears.filter(g => ids.includes(g.axisId)).forEach(g => scene.remove(g.mesh));
                   gears = gears.filter(g => !ids.includes(g.axisId));
           accessories.filter(p=>ids.includes(p.axisId)).forEach(p=>scene.remove(p.mesh));accessories=accessories.filter(p=>!ids.includes(p.axisId));
-        if (motor && ids.includes(motor.axisId)) { scene.remove(motor.mesh); motor = null; updateWire(); }
+        if (motor && ids.includes(motor.axisId)) { scene.remove(motor.mesh); motor = null; stopGearSound(); updateWire(); }
         axes.filter(a => ids.includes(a.id)).forEach(a => scene.remove(a.mesh));
         axes = axes.filter(a => !ids.includes(a.id));
       }
@@ -3163,7 +3225,7 @@ if(dragging.type==='accessory'){
       const tableWrap = document.getElementById('tableWrap'), sumRatioEl = document.getElementById('sumRatio'), sumOutEl = document.getElementById('sumOutput');
       if (!motor || gears.length === 0) {
         updateSpeedCallouts(); tableWrap.innerHTML = `<div class="empty-msg">${t('emptyNoMotor')}</div>`;
-        sumRatioEl.textContent = '—'; sumOutEl.textContent = '—'; updateStatusPill(false); return;
+        sumRatioEl.textContent = '—'; sumOutEl.textContent = '—'; updateStatusPill(false); syncGearSound(); return;
       }
 
       const visited = new Set(), queue = [], orderedTrain = [];
@@ -3174,7 +3236,7 @@ if(dragging.type==='accessory'){
         const mAx = axes.find(a => a.id === motor.axisId);
         if (mAx) { mAx.rpm = MOTOR_BASE_RPM; mAx.dir = motorDir; mAx.phase = 0; }
         updateSpeedCallouts(); tableWrap.innerHTML = `<div class="empty-msg">${t('emptyNoGear', motor.axisId)}</div>`;
-        sumRatioEl.textContent = '—'; sumOutEl.textContent = '—'; updateStatusPill(false); return;
+        sumRatioEl.textContent = '—'; sumOutEl.textContent = '—'; updateStatusPill(false); syncGearSound(); return;
       }
 
       simTime = 0;
@@ -3219,6 +3281,7 @@ if(dragging.type==='accessory'){
         if (a.shaftSpinGroup) a.shaftSpinGroup.rotation.y = a.phase;
       });
       updateStatusPill(jammed);
+      syncGearSound();
 
       let html = `<table><thead><tr><th>${t('thGear')}</th><th>${t('thRatio')}</th><th>${t('thDir')}</th><th>${t('thTime')}</th><th>${showRelSpeed ? t('thRel') : t('thSpeed')}</th></tr></thead><tbody>`;
       orderedTrain.forEach(g => {
@@ -3251,7 +3314,7 @@ if(dragging.type==='accessory'){
       else { pill.className = 'status-pill pill-off'; pill.textContent = t('stopped'); }
     }
 
-    function togglePower() { motorOn = !motorOn; updatePowerUI(); updateWire(); updateSimulation(); }
+    function togglePower() { motorOn = !motorOn; updatePowerUI(); updateWire(); updateSimulation(); syncGearSound(); }
     function updatePowerUI() {
       const btn = document.getElementById('btnPower');
       btn.classList.toggle('on', motorOn);
