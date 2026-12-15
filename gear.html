@@ -306,8 +306,8 @@
         </div>
       </div>
 
-      <button class="btn btn-power" id="btnPower" onclick="togglePower()">⚡ Motor: OFF</button>
-      <button class="btn" id="btnDir" onclick="toggleMotorDir()">↻ CW (60 RPM)</button>
+      <button class="btn btn-power" id="btnPower" onclick="togglePower()" style="display:none">⚡ Motor: OFF</button>
+      <button class="btn" id="btnDir" onclick="toggleMotorDir()" style="display:none">↻ CW (60 RPM)</button>
       <button class="btn btn-danger" id="btnClear" onclick="promptClearWorkplane()">🗑 Clear</button>
       <button class="btn" id="btnTutorial" onclick="openTutorialModal()">📖 Tutorial</button>
       <button class="btn btn-lang" id="btnLang" onclick="toggleLanguage()">繁體中文</button>
@@ -325,8 +325,8 @@
         <div class="palette-header" id="hdrGears">Gears (Kit Parts)</div>
         <div class="palette-grid" id="gearPalette"></div>
 
-        <div class="palette-header" id="hdrAxesPower">Axes & Power</div>
-        <div class="palette-grid">
+        <div class="palette-header" id="hdrAxesPower" style="display:none">Axes & Power</div>
+        <div class="palette-grid" id="axisPowerPalette">
           <div class="part-card" onclick="spawnAxis()">
             <div class="part-icon">
               <svg width="28" height="28" viewBox="0 0 28 28">
@@ -349,6 +349,7 @@
             <div class="part-label" id="lblMotor">Motor</div>
             <div class="part-sub" id="subMotor">60 RPM Drive</div>
           </div>
+          
         </div>
       </div>
     </aside>
@@ -415,6 +416,7 @@
             <div class="summary-label" id="lblSumOutput">Final Output Speed</div>
             <div class="summary-val" id="sumOutput">—</div>
           </div>
+
         </div>
       </div>
     </aside>
@@ -811,9 +813,9 @@
       document.getElementById('hdrGears').textContent = t('hdrGears');
       document.getElementById('hdrAxesPower').textContent = t('hdrAxesPower');
       document.getElementById('lblAxis').textContent = t('axisLbl');
-      document.getElementById('subAxis').textContent = t('axisSub');
+      if(document.getElementById('subAxis'))document.getElementById('subAxis').textContent = t('axisSub');
       document.getElementById('lblMotor').textContent = t('motorLbl');
-      document.getElementById('subMotor').textContent = t('motorSub');
+      if(document.getElementById('subMotor'))document.getElementById('subMotor').textContent = t('motorSub');
       document.getElementById('btnViewIso').textContent = t('iso');
       document.getElementById('btnViewTop').textContent = t('top');
       document.getElementById('btnViewFront').textContent = t('front');
@@ -882,7 +884,9 @@
     const LAYER_HEIGHTS = Array.from({length:20},(_,i)=>0.65+i*0.7);
     const DEFAULT_AXIS_LENGTH = 6;
     const MOTOR_Y = 4.8;
+    let batteryPower = 1.0;
     const MOTOR_BASE_RPM = 60;
+    function actualMotorRPM(){return MOTOR_BASE_RPM*batteryPower;}
     const MAX_AXIS_HEIGHT = 20.0;
     const CANVAS_LIMIT = 20.0;
     const MAX_BUILDER_GEARS = 20;
@@ -1004,9 +1008,25 @@
       if (!ax) return;
       const myGears = gears.filter(g => g.axisId === ax.id);
       if (ax.y > 0.05) addDashedLine(new THREE.Vector3(ax.x, ax.y, ax.z), new THREE.Vector3(ax.x, 0.03, ax.z), 0x607d8b);
+      axes.filter(other=>other.id!==ax.id).forEach(other=>{
+        const d=Math.hypot(other.x-ax.x,other.z-ax.z);
+        if(d<12){
+          addDashedLine(new THREE.Vector3(ax.x,ax.y+0.1,ax.z),new THREE.Vector3(other.x,other.y+0.1,other.z),0x7c3aed);
+          if(Math.abs(other.x-ax.x)<0.35)addDashedLine(new THREE.Vector3(ax.x,0.06,-20),new THREE.Vector3(ax.x,0.06,20),0x0288d1);
+          if(Math.abs(other.z-ax.z)<0.35)addDashedLine(new THREE.Vector3(-20,0.06,ax.z),new THREE.Vector3(20,0.06,ax.z),0x0288d1);
+        }
+      });
       myGears.forEach(mg => {
         const mgPos = getGearWorldPos(mg);
         if (mgPos.y > 0.2) addDashedLine(mgPos, new THREE.Vector3(mgPos.x, 0.03, mgPos.z), 0x90a4ae);
+      });
+      axes.filter(other=>other.id!==ax.id).forEach(other=>{
+        const d=Math.hypot(other.x-ax.x,other.z-ax.z);
+        if(d<12){
+          addDashedLine(new THREE.Vector3(ax.x,ax.y+0.1,ax.z),new THREE.Vector3(other.x,other.y+0.1,other.z),0x7c3aed);
+          if(Math.abs(other.x-ax.x)<0.35)addDashedLine(new THREE.Vector3(ax.x,0.06,-20),new THREE.Vector3(ax.x,0.06,20),0x0288d1);
+          if(Math.abs(other.z-ax.z)<0.35)addDashedLine(new THREE.Vector3(-20,0.06,ax.z),new THREE.Vector3(20,0.06,ax.z),0x0288d1);
+        }
       });
       myGears.forEach(mg => {
         const mgPos = getGearWorldPos(mg);
@@ -1112,7 +1132,8 @@
         p.mesh.position.copy(new THREE.Vector3(0,LAYER_HEIGHTS[p.layer],0).applyQuaternion(ax.quat).add(new THREE.Vector3(ax.x,ax.y,ax.z)));
         p.mesh.quaternion.copy(ax.quat);
       });
-      if (motor && motor.axisId === ax.id) {
+      for(const connectedMotor of allMotors().filter(m=>m.axisId===ax.id)) {
+        const motor=connectedMotor;
         const mPos = getMotorLayerPosition(ax,motor.layer ?? (ax.length-1));
         motor.mesh.position.copy(mPos);
         motor.mesh.quaternion.copy(ax.quat);
@@ -1307,7 +1328,7 @@
         dot.position.copy(bestCand.anchor);
         speedCalloutGroup.add(dot);
 
-        const rel = g.rpm > 0 ? g.rpm / MOTOR_BASE_RPM : 0;
+        const rel = g.rpm > 0 ? g.rpm / actualMotorRPM() : 0;
         const relStr = rel === 0 ? '0x' : `${parseFloat(rel.toFixed(2))}x`;
 
         const canvas = document.createElement('canvas');
@@ -1399,8 +1420,8 @@
         }
       }
 
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 1 });
-      geo.rotateX(-Math.PI / 2); geo.translate(0, -0.21, 0);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.50, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 1 });
+      geo.rotateX(-Math.PI / 2); geo.translate(0, -0.25, 0);
       const gearBody = new THREE.Mesh(geo, gearMat);
       gearBody.castShadow = true; gearBody.receiveShadow = true;
       spinGroup.add(gearBody);
@@ -1520,7 +1541,9 @@
 
       return { group, rotor, led };
     }
-
+    function allMotors(){return motor?[motor]:[];}
+    function motorForAxis(axisId){return motor?.axisId===axisId?motor:null;}
+    function allBatteryBoxes(){return batteryBox?[batteryBox]:[];}
     function createBatteryBox() {
       const group = new THREE.Group();
       const box = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.1, 1.9), new THREE.MeshStandardMaterial({ color: 0x37474f, roughness: 0.5 }));
@@ -1539,9 +1562,20 @@
 
       group.position.set(-12, 0, 8);
       scene.add(group);
-      batteryBox = { x: -12, y: 0, z: 8, group, switchMesh: btn };
+      batteryBox = { x: -12, y: 0, z: 8, group, switchMesh: btn, power:1, direction:1 };
     }
 
+    function toggleBatteryDirection(serial){
+      const b=batteryBox;
+      if(!b)return;b.direction=-(b.direction??1);updateSimulation();
+    }
+    function setBatteryPower(value){
+      const n=Number(value);if(!Number.isFinite(n))return;
+      batteryPower=Math.max(0.2,Math.min(5,Math.round(n*10)/10));
+      if(selectedObj?.type==='battery')selectedObj.ref.power=batteryPower;
+      const label=document.getElementById('batteryPowerValue');if(label)label.textContent=batteryPower.toFixed(1)+'×';
+      updateSimulation();
+    }
     function setBatteryHeight(value) {
       if(!batteryBox)return;
       const y=Number(value);if(!Number.isFinite(y))return;
@@ -1737,8 +1771,12 @@
       if (autoOrbit360) {
         if (axes.length > 0) {
           const center = new THREE.Vector3();
-          axes.forEach(a => center.add(new THREE.Vector3(a.x, a.y + 1.5, a.z)));
-          controls.target.copy(center.divideScalar(axes.length));
+          const targetAxes=selectedObj?.type==='system'?axes.filter(a=>selectedObj.ref.axisIds.includes(a.id)):
+            selectedObj?.type==='axis'?[selectedObj.ref]:
+            ['gear','motor','accessory'].includes(selectedObj?.type)?axes.filter(a=>a.id===selectedObj.ref.axisId):axes;
+          const group=targetAxes.length?targetAxes:axes;
+          group.forEach(a=>center.add(new THREE.Vector3(a.x,a.y+LAYER_HEIGHTS[Math.min(a.length-1,5)]/2,a.z)));
+          controls.target.copy(center.divideScalar(group.length));
         } else controls.target.set(0, 1.5, 0);
         controls.update();
       }
@@ -1817,7 +1855,7 @@
 
     function captureState() {
       return JSON.stringify({
-        idCounter, motorDir,
+        idCounter, motorDir, batteryPower,
         axes: axes.map(a => ({ id: a.id, x: a.x, y: a.y, z: a.z, quat: a.quat.toArray(), elevated: !!a.elevated, length: a.length || DEFAULT_AXIS_LENGTH })),
                   gears: gears.map(g => ({ id: g.id, teeth: g.teeth, color: g.color, axisId: g.axisId, layer: g.layer })),
           accessories: accessories.map(p=>({id:p.id,kind:p.kind,axisId:p.axisId,layer:p.layer,size:p.size,blades:p.blades||3})),
@@ -1875,7 +1913,7 @@
 
       idCounter = snap.idCounter || 1;
       if (snap.motorDir !== undefined) {
-        motorDir = snap.motorDir;
+        motorDir = snap.motorDir; batteryPower=Math.max(0.2,Math.min(5,Number(snap.batteryPower)||1));
         document.getElementById('btnDir').textContent = motorDir === 1 ? t('cw') : t('ccw');
       }
 
@@ -2343,7 +2381,7 @@
       const output = getSummaryOutputGear(active);
       const path = getOutputPath(output);
       const input = path[0];
-      const ratio = MOTOR_BASE_RPM / output.rpm;
+      const ratio = actualMotorRPM() / output.rpm;
       const outRpm = output.rpm;
       const meshSteps = path.filter(g => g.parentGearId != null && !g.isCompoundLink);
       const expression = meshSteps.length ? meshSteps.map(g => `(${g.teeth}/${g.driverTeeth})`).join(' × ') : '1';
@@ -2375,11 +2413,11 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
       else effect = isZh ? '理想情況下，輸入及輸出轉速與扭力相同。' : 'Ideally, input and output speeds and torques are equal.';
       if (isZh) return `${selector}
         <div class="edu-section"><h4>1. 系統總覽與轉速效果</h4>
-        <p>輸入 <b>${getGearSummaryLabel(input, isZh)}</b>（${MOTOR_BASE_RPM} RPM，${fmtDir(input)}）→ 輸出 <b>${getGearSummaryLabel(output, isZh)}</b>（<b>${outRpm.toFixed(1)} RPM</b>，<b>${(60/outRpm).toFixed(2)} 秒／轉</b>，${fmtDir(output)}）。</p>
+        <p>輸入 <b>${getGearSummaryLabel(input, isZh)}</b>（${actualMotorRPM().toFixed(1)} RPM，${fmtDir(input)}）→ 輸出 <b>${getGearSummaryLabel(output, isZh)}</b>（<b>${outRpm.toFixed(1)} RPM</b>，<b>${(60/outRpm).toFixed(2)} 秒／轉</b>，${fmtDir(output)}）。</p>
         <p style="margin-top:5px">${effect}</p>${accessoryNote}</div>
         <div class="edu-section"><h4>2. 計算方法</h4><p>實際傳動路徑：${steps}</p>
         <p>外咬合齒輪比 = 從動齒數 ÷ 主動齒數；同軸齒輪的比率為 1。</p>
-        <div class="edu-formula">總齒輪比 = ${expression} = ${ratio.toFixed(2)} (1 : ${ratio.toFixed(2)})<br>輸出轉速 = ${MOTOR_BASE_RPM} ÷ ${ratio.toFixed(2)} = ${outRpm.toFixed(1)} RPM</div></div>
+        <div class="edu-formula">總齒輪比 = ${expression} = ${ratio.toFixed(2)} (1 : ${ratio.toFixed(2)})<br>輸出轉速 = ${actualMotorRPM().toFixed(1)} ÷ ${ratio.toFixed(2)} = ${outRpm.toFixed(1)} RPM</div></div>
         <div class="edu-section"><h4>3. 學生學習重點</h4><ul style="padding-left:18px">
         <li>平行軸的外咬合齒輪，從同一側觀察時轉向相反。</li>
         <li>此路徑共有 <b>${meshSteps.length}</b> 次外咬合；${allParallel ? (meshSteps.length % 2 === 0 ? '偶數次外咬合；請以顯示的輸出方向為準。' : '奇數次外咬合；請以顯示的輸出方向為準。') : '垂直軸系統不能單憑反向次數比較順／逆時針。'}</li>
@@ -2388,11 +2426,11 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
         <li>轉速與扭力互相取捨；實際扭力受摩擦及效率影響。</li></ul></div>`;
       return `${selector}
         <div class="edu-section"><h4>1. System Overview &amp; Speed Effect</h4>
-        <p>Input <b>${getGearSummaryLabel(input, isZh)}</b> (${MOTOR_BASE_RPM} RPM, ${fmtDir(input)}) → Output <b>${getGearSummaryLabel(output, isZh)}</b> (<b>${outRpm.toFixed(1)} RPM</b>, <b>${(60/outRpm).toFixed(2)} s/rev</b>, ${fmtDir(output)}).</p>
+        <p>Input <b>${getGearSummaryLabel(input, isZh)}</b> (${actualMotorRPM().toFixed(1)} RPM, ${fmtDir(input)}) → Output <b>${getGearSummaryLabel(output, isZh)}</b> (<b>${outRpm.toFixed(1)} RPM</b>, <b>${(60/outRpm).toFixed(2)} s/rev</b>, ${fmtDir(output)}).</p>
         <p style="margin-top:5px">${effect}</p>${accessoryNote}</div>
         <div class="edu-section"><h4>2. How the Calculation is Done</h4><p>Actual transmission path: ${steps}</p>
         <p>Each external mesh ratio = driven teeth ÷ driver teeth. Same-shaft connections have a 1:1 ratio.</p>
-        <div class="edu-formula">Overall Gear Ratio = ${expression} = ${ratio.toFixed(2)} (1 : ${ratio.toFixed(2)})<br>Output Speed = ${MOTOR_BASE_RPM} ÷ ${ratio.toFixed(2)} = ${outRpm.toFixed(1)} RPM</div></div>
+        <div class="edu-formula">Overall Gear Ratio = ${expression} = ${ratio.toFixed(2)} (1 : ${ratio.toFixed(2)})<br>Output Speed = ${actualMotorRPM().toFixed(1)} ÷ ${ratio.toFixed(2)} = ${outRpm.toFixed(1)} RPM</div></div>
         <div class="edu-section"><h4>3. Key Learning Points for Students</h4><ul style="padding-left:18px">
         <li>Externally meshed gears on parallel shafts rotate in opposite directions when viewed from the same side.</li>
         <li>This path contains <b>${meshSteps.length}</b> external meshes: ${allParallel ? (meshSteps.length % 2 === 0 ? 'an even number of external meshes; refer to the calculated output direction.' : 'an odd number of external meshes; refer to the calculated output direction.') : 'for perpendicular shafts, CW/CCW cannot be compared without a viewing reference.'}</li>
@@ -2470,6 +2508,14 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
         `;
         grid.appendChild(card);
       });
+      if(!document.getElementById('axisPowerPalette')){
+        const cards=document.createElement('div');cards.id='axisPowerPalette';cards.style.display='contents';
+        cards.innerHTML=`<div class="part-card" onclick="spawnAxis()"><div class="part-icon">│</div><div class="part-label" id="lblAxis">${lang==='zh'?'軸心':'Axis (Shaft)'}</div></div>
+          <div class="part-card" onclick="spawnMotor()"><div class="part-icon">⚙</div><div class="part-label" id="lblMotor">${lang==='zh'?'馬達':'Motor'}</div></div>`;
+        grid.appendChild(cards);
+      }
+      const power=document.getElementById('axisPowerPalette');
+      if(power && power.parentElement!==grid)grid.appendChild(power);
     }
 
     function addAccessoryPaletteCards() {
@@ -2655,7 +2701,7 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
       if(motor)scene.remove(motor.mesh);
       const {group,rotor,led}=createMotorMesh();
       scene.add(group);
-      motor={axisId:ax.id,layer:free[free.length-1],mesh:group,rotorMesh:rotor,ledMesh:led};
+      motor={axisId:ax.id,layer:free[free.length-1],mesh:group,rotorMesh:rotor,ledMesh:led,battery:batteryBox,power:batteryPower,dir:motorDir};
       syncAxisChildrenTransforms(ax);updateWire();updatePowerUI();selectObject('motor',motor);updateSimulation();
     }
     function clearWorkplane(recordUndo = true) {
@@ -2826,7 +2872,7 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
         for (const g of gears) { const hits = raycaster.intersectObject(g.spinGroup, true); if (hits.length > 0) candidates.push({ type: 'gear', ref: g, distance: hits[0].distance }); }
       if (motor) { const hits = raycaster.intersectObject(motor.mesh, true); if (hits.length > 0) candidates.push({ type: 'motor', ref: motor, distance: hits[0].distance }); }
       for (const a of axes) { const hits = raycaster.intersectObject(a.mesh, true); if (hits.length > 0) candidates.push({ type: 'axis', ref: a, distance: hits[0].distance }); }
-      if (batteryBox) { const hits = raycaster.intersectObject(batteryBox.group, true); if (hits.length > 0) candidates.push({ type: 'battery', ref: batteryBox, distance: hits[0].distance }); }
+      for(const b of (batteryBox?[batteryBox]:[])){const hits=raycaster.intersectObject(b.group,true);if(hits.length)candidates.push({type:'battery',ref:b,distance:hits[0].distance});}
       if (candidates.length === 0) return null;
       candidates.sort((a, b) => a.distance - b.distance);
       return candidates[0];
@@ -2916,7 +2962,7 @@ const options = active.map(g => `<option value="${g.id}" ${g.id === output.id ? 
       if (dragging.type === 'battery') {
         if(e.shiftKey){setBatteryHeight(dragging.startY+(dragging.startClientY-e.clientY)*0.05);return;}
         dragging.ref.x = Math.max(-19, Math.min(19, nx)); dragging.ref.z = Math.max(-19, Math.min(19, nz));
-        dragging.ref.group.position.set(dragging.ref.x, dragging.ref.y||0, dragging.ref.z); updateWire(); return;
+        dragging.ref.group.position.set(dragging.ref.x, dragging.ref.y||0, dragging.ref.z); if(dragging.ref===batteryBox)updateWire();return;
       }
 
               if(dragging.type==='motor') {
@@ -3027,6 +3073,10 @@ if(dragging.type==='accessory'){
     });
 
     function selectObject(type, ref) {
+      if(type==='battery' && selectedObj?.type==='battery' && selectedObj.ref===ref){
+        selectedObj=null;document.getElementById('inspector').classList.remove('active');return;
+      }
+
       selectedObj = type ? { type, ref } : null;
       axes.forEach(a => {
         const active = (type === 'axis' && ref.id === a.id) || (type === 'system' && ref.axisIds.includes(a.id));
@@ -3048,7 +3098,7 @@ if(dragging.type==='accessory'){
       const body = document.getElementById('inspBody'), delBtn = document.getElementById('btnInspDel');
       if (!selectedObj) { insp.classList.remove('active'); return; }
       insp.classList.add('active');
-      delBtn.style.display = (type === 'battery') ? 'none' : 'inline-flex';
+      delBtn.style.display = type==='battery'?'none':'inline-flex';
 
       if(type==='accessory'){
         const zh=lang==='zh',prop=ref.kind==='propeller';
@@ -3096,7 +3146,7 @@ if(dragging.type==='accessory'){
           <div class="height-row"><span style="font-weight:700;font-size:11px">${lang==='zh'?'軸長度':'Axis length'}</span>
           <input type="range" min="3" max="20" step="1" value="${ref.length || DEFAULT_AXIS_LENGTH}" oninput="document.getElementById('axisLengthValue').textContent='L'+this.value" onchange="setAxisLength(${ref.id},this.value)" aria-label="Axis length L3 to L20" />
           <span id="axisLengthValue" style="font-weight:700;min-width:34px">L${ref.length || DEFAULT_AXIS_LENGTH}</span></div>
-          <div class="height-row"><span style="font-weight:700; font-size:11px;">${t('heightLbl')}</span><input id="axisHeightSlider" type="range" min="0" max="${MAX_AXIS_HEIGHT}" step="0.25" value="${ref.y}" oninput="setAxisHeight(${ref.id}, this.value)" /><span id="axisHeightVal" style="font-weight:700; min-width:34px; text-align:right;">${ref.y.toFixed(2)}</span></div>
+          <div class="height-row"><span style="font-weight:700; font-size:11px;">${t('heightLbl')}</span><input id="axisHeightSlider" type="range" min="0" max="${MAX_AXIS_HEIGHT}" step="0.05" value="${ref.y}" oninput="setAxisHeight(${ref.id}, this.value)" /><span id="axisHeightVal" style="font-weight:700; min-width:34px; text-align:right;">${ref.y.toFixed(2)}</span></div>
           <div style="font-weight:700; color:#263238; margin-top:6px;">${t('rotateAxisLbl')}</div>
           <div class="rot-xyz-grid">
             <span class="rot-axis-lbl">X</span><button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'x', -90)">↺ -90°</button><button class="btn" onclick="rotateAxisXYZ(${ref.id}, 'x', 90)">↻ +90°</button>
@@ -3119,8 +3169,9 @@ if(dragging.type==='accessory'){
           body.innerHTML=`<div>${t('motorHelp')}</div><div style="margin-top:8px;font-weight:700">${lang==='zh'?'馬達層數':'Motor layer'}: L${ref.layer+1}</div><div class="layer-btns">${buttons}</div>`;
       } else if (type === 'battery') {
         title.textContent=t('batteryTitle');
-          body.innerHTML=`<div>${t('batteryHelp')}</div>
-          <div class="height-row"><label for="batteryHeight">${lang==='zh'?'電池盒高度':'Battery height'}</label><input id="batteryHeight" type="range" min="0" max="20" step="0.25" value="${ref.y||0}" oninput="setBatteryHeight(this.value)"><span id="batteryHeightValue">${(ref.y||0).toFixed(2)}</span></div>
+          const powerUI=`<div style="margin-top:9px;font-weight:700">${lang==='zh'?'電池輸出倍率':'Battery power output'}: <span id="batteryPowerValue">${(ref.power??1).toFixed(1)}×</span></div><input type="range" min="0.2" max="5" step="0.1" value="${ref.power??1}" style="width:100%" oninput="setBatteryPower(this.value)"><div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn" onclick="togglePower();selectObject('battery',batteryBox)">${motorOn?(lang==='zh'?'關閉電源':'Power OFF'):(lang==='zh'?'開啟電源':'Power ON')}</button><button type="button" class="btn" onclick="toggleBatteryDirection(0);selectedObj=null;selectObject('battery',ref)">${(ref.direction??1)===1?'↻ CW':'↺ CCW'} (${actualMotorRPM().toFixed(1)} RPM)</button></div>`;
+          body.innerHTML=`<div>${t('batteryHelp')}</div>${powerUI}
+          <div class="height-row"><label for="batteryHeight">${lang==='zh'?'電池盒高度':'Battery height'}</label><input id="batteryHeight" type="range" min="0" max="20" step="0.05" value="${ref.y||0}" oninput="setBatteryHeight(this.value)"><span id="batteryHeightValue">${(ref.y||0).toFixed(2)}</span></div>
 `;
       } else if (type === 'system') {
         const sysAxes = axes.filter(a => ref.axisIds.includes(a.id));
@@ -3148,10 +3199,11 @@ if(dragging.type==='accessory'){
     }
 
     function deleteSelected() {
-      if (!selectedObj || selectedObj.type === 'battery') return;
+      if (!selectedObj) return;
       pushUndo();
       const { type, ref } = selectedObj;
-              if(type==='accessory'){scene.remove(ref.mesh);accessories=accessories.filter(p=>p.id!==ref.id);}
+              if(type==='battery'){showSnapToast(lang==='zh'?'電池盒為固定電源':'Battery box is the fixed power source');return;}
+      else if(type==='accessory'){scene.remove(ref.mesh);accessories=accessories.filter(p=>p.id!==ref.id);}
         else if (type === 'gear') { scene.remove(ref.mesh); gears = gears.filter(g => g.id !== ref.id); }
       else if (type === 'axis') {
         gears.filter(g => g.axisId === ref.id).forEach(g => scene.remove(g.mesh));
@@ -3172,8 +3224,55 @@ if(dragging.type==='accessory'){
       selectObject(null, null); updateSimulation();
     }
 
+    // Keyboard translation is in world X/Z, preserving all shaft-relative parts.
+    // Ctrl+A selects the connected gear-train component containing the selected
+    // part (or the motor axis when nothing is selected).
+    function keyboardSelectConnected() {
+      if(!axes.length)return;
+      let id=null;
+      if(selectedObj?.type==='axis')id=selectedObj.ref.id;
+      else if(['gear','motor','accessory'].includes(selectedObj?.type))id=selectedObj.ref.axisId;
+      else if(selectedObj?.type==='system')id=selectedObj.ref.axisIds[0];
+      if(id==null)id=motor?.axisId??axes[0].id;
+      selectConnectedSystem(id);
+    }
+    function keyboardMoveSelection(dx,dz) {
+      if(!selectedObj)return;
+      let ids=[];
+      if(selectedObj.type==='system')ids=selectedObj.ref.axisIds;
+      else if(selectedObj.type==='axis')ids=[selectedObj.ref.id];
+      else if(['gear','motor','accessory'].includes(selectedObj.type))ids=[selectedObj.ref.axisId];
+      else if(selectedObj.type==='battery') {
+        const b=batteryBox;if(!b)return;
+        pushUndo();b.x=Math.max(-19,Math.min(19,b.x+dx));b.z=Math.max(-19,Math.min(19,b.z+dz));
+        b.group.position.set(b.x,b.y||0,b.z);updateWire();return;
+      }
+      const moved=axes.filter(a=>ids.includes(a.id));
+      if(!moved.length)return;
+      const minX=Math.min(...moved.map(a=>a.x)),maxX=Math.max(...moved.map(a=>a.x));
+      const minZ=Math.min(...moved.map(a=>a.z)),maxZ=Math.max(...moved.map(a=>a.z));
+      dx=Math.max(-CANVAS_LIMIT-minX,Math.min(CANVAS_LIMIT-maxX,dx));
+      dz=Math.max(-CANVAS_LIMIT-minZ,Math.min(CANVAS_LIMIT-maxZ,dz));
+      if(!dx&&!dz)return;
+      pushUndo();
+      moved.forEach(a=>{a.x+=dx;a.z+=dz;syncAxisChildrenTransforms(a);});
+      if(selectedObj.type==='system')selectObject('system',selectedObj.ref);
+      else selectObject(selectedObj.type,selectedObj.ref);
+      updateSimulation();
+    }
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault(); keyboardSelectConnected(); return;
+      }
+      if(!e.ctrlKey&&!e.metaKey&&!e.altKey && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+        if(!selectedObj)return;
+        e.preventDefault();
+        const step=e.shiftKey?0.25:0.05;
+        keyboardMoveSelection(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0,
+                              e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0);
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copySelected(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteClipboard(); return; }
@@ -3190,12 +3289,17 @@ if(dragging.type==='accessory'){
       const D = p2.clone().sub(p1), dot = u1.dot(u2);
 
       if (Math.abs(dot) > 0.95) {
-        if (Math.abs(D.dot(u1)) > 0.45) return { meshed: false };
+        // Gear bodies are 0.50 units thick. A centre-plane offset of
+        // 0.25 leaves half their face widths overlapping.
+        if (Math.abs(D.dot(u1)) > 0.25 + 0.015) return { meshed: false };
         const radialDist = D.clone().sub(u1.clone().multiplyScalar(D.dot(u1))).length(), idealDist = r1 + r2;
         if (radialDist >= idealDist - 0.15 && radialDist <= idealDist + 0.35) return { meshed: true, isParallel: true, dirMult: dot > 0 ? -1 : 1 };
       } else if (Math.abs(dot) < 0.15) {
         const d1 = D.dot(u1), d2 = -D.dot(u2), W = new THREE.Vector3().crossVectors(u1, u2).normalize(), dw = Math.abs(D.dot(W));
-        if (Math.abs(Math.abs(d1) - r2) < 0.42 && Math.abs(Math.abs(d2) - r1) < 0.42 && dw < 0.42) {
+        // For perpendicular axes, accept partial tooth-face engagement.
+        // The cross-axis offset is permitted up to half the gear thickness,
+        // while keeping the two pitch-radius conditions close enough to mesh.
+        if (Math.abs(Math.abs(d1) - r2) < 0.55 && Math.abs(Math.abs(d2) - r1) < 0.55 && dw <= 0.265) {
           return { meshed: true, isParallel: false, dirMult: (d1 * d2) >= 0 ? -1 : 1 };
         }
       }
@@ -3218,6 +3322,24 @@ if(dragging.type==='accessory'){
       return alpha2 + 0.08 * step2 + res.dirMult * (g1.phase - alpha1 + 0.42 * step1) * (g1.teeth / g2.teeth);
     }
 
+    let focusedAnalysisGearId=null;
+    function focusAnalysisGear(id){
+      if(focusedAnalysisGearId===id){
+        focusedAnalysisGearId=null;
+        const g=gears.find(g=>g.id===id);
+        if(g?.bodyMats?.[0])g.bodyMats[0].emissive.setHex(0);
+        if(selectedObj?.type==='gear'&&selectedObj.ref.id===id)selectObject(null,null);
+        document.querySelectorAll('#tableWrap tr[data-gear-id]').forEach(tr=>tr.style.background='');
+        return;
+      }
+      const previous=gears.find(g=>g.id===focusedAnalysisGearId);
+      if(previous?.bodyMats?.[0])previous.bodyMats[0].emissive.setHex(0);
+      focusedAnalysisGearId=id;
+      document.querySelectorAll('#tableWrap tr[data-gear-id]').forEach(tr=>{
+        tr.style.background=Number(tr.dataset.gearId)===id?'#fff1a8':'';
+      });
+      const g=gears.find(g=>g.id===id);if(g)selectObject('gear',g);
+    }
     function updateSimulation() {
       gears.forEach(g => { g.rpm = 0; g.dir = 1; g.isJammed = false; g.driverTeeth = null; g.isCompoundLink = false; g.parentGearId = null; g.driveDepth = 0; });
       axes.forEach(a => { a.rpm = 0; a.dir = 1; a.phase = 0; });
@@ -3231,17 +3353,20 @@ if(dragging.type==='accessory'){
       const visited = new Set(), queue = [], orderedTrain = [];
       currentOrderedTrain = orderedTrain;
       let jammed = false;
-      const motorGears = gears.filter(g => g.axisId === motor.axisId);
+      const motorGears = gears.filter(g => motor && g.axisId===motor.axisId);
       if (motorGears.length === 0) {
         const mAx = axes.find(a => a.id === motor.axisId);
-        if (mAx) { mAx.rpm = MOTOR_BASE_RPM; mAx.dir = motorDir; mAx.phase = 0; }
+        if (mAx) { mAx.rpm = actualMotorRPM(); mAx.dir = motorDir; mAx.phase = 0; }
         updateSpeedCallouts(); tableWrap.innerHTML = `<div class="empty-msg">${t('emptyNoGear', motor.axisId)}</div>`;
         sumRatioEl.textContent = '—'; sumOutEl.textContent = '—'; updateStatusPill(false); syncGearSound(); return;
       }
 
       simTime = 0;
       motorGears.forEach(g => {
-        g.rpm = MOTOR_BASE_RPM; g.dir = motorDir; g.phase = 0; g.driverTeeth = 'Motor';
+        const source=motorForAxis(g.axisId);
+        g.rpm=MOTOR_BASE_RPM*(source?.battery?.power??source?.power??batteryPower);
+        g.dir=source?.battery?.direction??source?.dir??motorDir;
+        g.phase=0;g.driverTeeth='Motor';
         visited.add(g.id); queue.push(g); orderedTrain.push(g);
       });
 
@@ -3277,7 +3402,7 @@ if(dragging.type==='accessory'){
       axes.forEach(a => {
         const ag = gears.find(g => g.axisId === a.id && g.rpm > 0);
         if (ag) { a.rpm = ag.rpm; a.dir = ag.dir; a.phase = ag.phase; }
-        else if (motor && motor.axisId === a.id) { a.rpm = MOTOR_BASE_RPM; a.dir = motorDir; a.phase = 0; }
+        else if (motorForAxis(a.id)) {const source=motorForAxis(a.id);a.rpm=MOTOR_BASE_RPM*(source.battery?.power??source.power??1);a.dir=source.battery?.direction??source.dir??1;a.phase=0;}
         if (a.shaftSpinGroup) a.shaftSpinGroup.rotation.y = a.phase;
       });
       updateStatusPill(jammed);
@@ -3286,19 +3411,20 @@ if(dragging.type==='accessory'){
       let html = `<table><thead><tr><th>${t('thGear')}</th><th>${t('thRatio')}</th><th>${t('thDir')}</th><th>${t('thTime')}</th><th>${showRelSpeed ? t('thRel') : t('thSpeed')}</th></tr></thead><tbody>`;
       orderedTrain.forEach(g => {
         const timePerRev = g.rpm > 0 ? (60 / g.rpm).toFixed(2) : '—', rpmStr = g.rpm > 0 ? g.rpm.toFixed(1) : '0.0';
-        const relStr = `${parseFloat((g.rpm > 0 ? g.rpm / MOTOR_BASE_RPM : 0).toFixed(2))}x`;
+        const relStr = `${parseFloat((g.rpm > 0 ? g.rpm / actualMotorRPM() : 0).toFixed(2))}x`;
         const reportDir = getDisplayedGearDirection(g);
         const dirHtml = reportDir === null ? '<span title="Edge-on from input viewpoint">↔</span>' : reportDir === 1 ? `<span class="dir-cw">${t('cwShort')}</span>` : `<span class="dir-ccw">${t('ccwShort')}</span>`;
         const ratioHtml = g.driverTeeth === 'Motor' ? `<span style="color:#1e88e5;font-weight:700;">${t('motorInput')}</span><br><small>1 : 1.00</small>` :
                           g.isCompoundLink ? `<span class="compound-tag">${t('sameAxis')}</span><br><small>${t('compound')}</small>` :
                           `<b>${g.driverTeeth} / ${g.teeth}</b><br><small>1 : ${(g.teeth / g.driverTeeth).toFixed(2)}</small>`;
-        html += `<tr><td><span class="gear-tag">${g.teeth}T</span><br><small style="color:#607d8b;">Ax#${g.axisId} · L${g.layer+1}</small></td><td>${ratioHtml}</td><td>${dirHtml}</td><td><b>${timePerRev} s</b></td><td>${showRelSpeed ? `<span class="rel-tag">${relStr}</span>` : `<b>${rpmStr}</b>`}</td></tr>`;
+        html += `<tr data-gear-id="${g.id}" onclick="focusAnalysisGear(${g.id})" style="cursor:pointer"><td><span class="gear-tag">${g.teeth}T</span><br><small style="color:#607d8b;">Ax#${g.axisId} · L${g.layer+1}</small></td><td>${ratioHtml}</td><td>${dirHtml}</td><td><b>${timePerRev} s</b></td><td>${showRelSpeed ? `<span class="rel-tag">${relStr}</span>` : `<b>${rpmStr}</b>`}</td></tr>`;
       });
       tableWrap.innerHTML = html + `</tbody></table>`;
+      if(focusedAnalysisGearId!=null)document.querySelectorAll('#tableWrap tr[data-gear-id]').forEach(tr=>{tr.style.background=Number(tr.dataset.gearId)===focusedAnalysisGearId?'#fff1a8':'';});
 
       const lastGear = orderedTrain.length ? getSummaryOutputGear(orderedTrain) : null;
       if (lastGear && lastGear.rpm > 0) {
-        const totalRatio = MOTOR_BASE_RPM / lastGear.rpm, relLast = parseFloat((lastGear.rpm / MOTOR_BASE_RPM).toFixed(2));
+        const totalRatio = actualMotorRPM() / lastGear.rpm, relLast = parseFloat((lastGear.rpm / actualMotorRPM()).toFixed(2));
         sumRatioEl.textContent = `1 : ${totalRatio.toFixed(2)}`;
         sumOutEl.textContent = showRelSpeed ? `${relLast}x (${lastGear.rpm.toFixed(1)} RPM)` : `${lastGear.rpm.toFixed(1)} RPM (${(60/lastGear.rpm).toFixed(2)}s)`;
       } else { sumRatioEl.textContent = '—'; sumOutEl.textContent = '—'; }
@@ -3320,7 +3446,7 @@ if(dragging.type==='accessory'){
       btn.classList.toggle('on', motorOn);
       btn.textContent = motorOn ? t('motorOn') : t('motorOff');
       if (batteryBox) { batteryBox.switchMesh.material.color.setHex(motorOn ? 0x43a047 : 0xe53935); batteryBox.switchMesh.position.y = motorOn ? 1.12 : 1.18; }
-      if (motor) { motor.ledMesh.material.color.setHex(motorOn ? 0x00e676 : 0x455a64); motor.ledMesh.material.emissive.setHex(motorOn ? 0x00c853 : 0x000000); }
+      for(const motor of allMotors()) { motor.ledMesh.material.color.setHex(motorOn ? 0x00e676 : 0x455a64); motor.ledMesh.material.emissive.setHex(motorOn ? 0x00c853 : 0x000000); }
     }
     function toggleMotorDir() { motorDir = -motorDir; document.getElementById('btnDir').textContent = motorDir === 1 ? t('cw') : t('ccw'); updateSimulation(); }
 
@@ -3362,6 +3488,10 @@ if(dragging.type==='accessory'){
 
     let lastTime = performance.now();
     function animate(now) {
+      if(focusedAnalysisGearId!=null){
+        const g=gears.find(g=>g.id===focusedAnalysisGearId);
+        if(g?.bodyMats?.[0])g.bodyMats[0].emissive.setHex(Math.sin(now*0.009)>0?0xffd000:0x000000);
+      }
       requestAnimationFrame(animate);
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -3379,7 +3509,7 @@ if(dragging.type==='accessory'){
             const ax=axes.find(a=>a.id===p.axisId);
             if(ax&&ax.rpm>0)p.spinGroup.rotation.y=-ax.dir*(ax.rpm*2*Math.PI/60)*simTime;
           });
-          if (motor) motor.rotorMesh.rotation.y -= motorDir * (MOTOR_BASE_RPM * 2 * Math.PI / 60) * dt * simSpeedScale;
+          allMotors().forEach(m=>{if(m.rotorMesh)m.rotorMesh.rotation.y-=(m.battery?.direction??m.dir??1)*(MOTOR_BASE_RPM*(m.battery?.power??m.power??1)*2*Math.PI/60)*dt*simSpeedScale;});
       }
       controls.update();
       renderer.render(scene, camera);
