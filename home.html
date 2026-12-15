@@ -26,17 +26,17 @@
     }
 
     html, body {
-      min-height: 100%;
+      height: 100%;
       width: 100%;
+      overflow: hidden;
       font-family: "Segoe UI", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
       background: radial-gradient(circle at 20% 20%, #162d59 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
       color: var(--text-main);
-      overflow-x: hidden;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 28px 20px;
+      padding: 16px 20px;
     }
 
     /* Theme-Aligned Blueprint / Circuit Grid Wallpaper */
@@ -109,8 +109,8 @@
     /* Top Right Language Button */
     .lang-btn {
       position: fixed;
-      top: 18px;
-      right: 22px;
+      top: 16px;
+      right: 20px;
       z-index: 20;
       display: inline-flex;
       align-items: center;
@@ -146,7 +146,7 @@
       -webkit-backdrop-filter: blur(20px);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 26px;
-      padding: 42px 40px;
+      padding: clamp(24px, 4vh, 38px) clamp(22px, 4vw, 40px);
       box-shadow:
         0 25px 60px rgba(0, 0, 0, 0.45),
         inset 0 1px 0 rgba(255, 255, 255, 0.15);
@@ -165,52 +165,24 @@
       }
     }
 
-    /* Decorative Top Icons */
-    .theme-icons {
-      display: flex;
-      justify-content: center;
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .icon-chip {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.35rem;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-      transition: transform 0.25s ease, background 0.25s ease;
-    }
-
-    .icon-chip:hover {
-      transform: translateY(-4px) rotate(6deg);
-      background: rgba(56, 189, 248, 0.18);
-      border-color: rgba(56, 189, 248, 0.45);
-    }
-
     .eyebrow {
       display: inline-block;
-      font-size: 0.92rem;
+      font-size: clamp(0.82rem, 1.3vw, 0.94rem);
       font-weight: 600;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.5px;
       color: var(--accent-cyan);
       background: rgba(56, 189, 248, 0.12);
       border: 1px solid rgba(56, 189, 248, 0.3);
       padding: 6px 16px;
       border-radius: 999px;
-      margin-bottom: 18px;
+      margin-bottom: clamp(12px, 2vh, 18px);
     }
 
     .programme-title {
-      font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+      font-size: clamp(1.4rem, 3vw, 2.25rem);
       font-weight: 800;
-      line-height: 1.3;
-      margin-bottom: 12px;
+      line-height: 1.28;
+      margin-bottom: clamp(8px, 1.5vh, 12px);
       background: linear-gradient(135deg, #ffffff 0%, #bae6fd 45%, #c7d2fe 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -218,11 +190,11 @@
     }
 
     .university-name {
-      font-size: clamp(1.05rem, 2vw, 1.3rem);
+      font-size: clamp(1rem, 1.8vw, 1.28rem);
       font-weight: 600;
       color: var(--accent-emerald);
       letter-spacing: 0.4px;
-      margin-bottom: 24px;
+      margin-bottom: clamp(16px, 2.5vh, 24px);
     }
 
     /* Thematic Learning Pills */
@@ -230,12 +202,12 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
-      margin-bottom: 28px;
+      gap: 9px;
+      margin-bottom: clamp(18px, 2.8vh, 26px);
     }
 
     .pillar-tag {
-      font-size: 0.82rem;
+      font-size: clamp(0.76rem, 1.1vw, 0.84rem);
       font-weight: 500;
       color: var(--text-sub);
       background: rgba(255, 255, 255, 0.06);
@@ -255,7 +227,7 @@
     .divider {
       height: 1px;
       width: 75%;
-      margin: 0 auto 24px;
+      margin: 0 auto clamp(16px, 2.5vh, 22px);
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
     }
 
@@ -267,7 +239,7 @@
     }
 
     .dev-line {
-      font-size: 1.02rem;
+      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
       color: var(--text-sub);
     }
 
@@ -278,30 +250,17 @@
     }
 
     .academy-line {
-      font-size: 0.96rem;
+      font-size: clamp(0.88rem, 1.4vw, 0.98rem);
       font-weight: 600;
       color: #e2e8f0;
     }
 
-    .hint-bar {
-      margin-top: 22px;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
     @media (max-width: 600px) {
-      .hero-card {
-        padding: 32px 22px;
-      }
       .lang-btn {
-        top: 12px;
-        right: 12px;
+        top: 10px;
+        right: 10px;
         padding: 6px 12px;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
       }
     }
   </style>
@@ -322,15 +281,6 @@
 
   <!-- Main Content Card -->
   <section class="hero-card">
-    <div class="theme-icons">
-      <div class="icon-chip" title="Robotics & Mechanics">⚙️</div>
-      <div class="icon-chip" title="3D Spatial Thinking">🧊</div>
-      <div class="icon-chip" title="Physics Inquiry">🧪</div>
-      <div class="icon-chip" title="Astronomy">🌒</div>
-      <div class="icon-chip" title="Electronics">⚡</div>
-      <div class="icon-chip" title="Drone Logistics">🚁</div>
-    </div>
-
     <div class="eyebrow" id="eyebrowText">
       Interactive Simulations Developed as Scaffolding Learning Tools for
     </div>
@@ -357,15 +307,11 @@
     <div class="attribution">
       <p class="dev-line">
         <span id="devPrefix">Developed by </span>
-        <span class="dev-name">Richard Chung Yiu YEUNG</span>
+        <span class="dev-name" id="devName">Dr. Richard Chung Yiu YEUNG</span>
       </p>
       <p class="academy-line" id="academyName">
         Academy for Educational Development and Innovation (AEDI)
       </p>
-    </div>
-
-    <div class="hint-bar" id="hintBar">
-      ✨ Select any simulation from the colourful navigation bar above to begin exploring.
     </div>
   </section>
 
@@ -379,8 +325,8 @@
         programme: "The Master of Arts in Science and Robotics Education [MA(SRE)]",
         university: "The Education University of Hong Kong",
         devPrefix: "Developed by ",
-        academy: "Academy for Educational Development and Innovation (AEDI)",
-        hint: "✨ Select any simulation from the colourful navigation bar above to begin exploring."
+        devName: "Dr. Richard Chung Yiu YEUNG",
+        academy: "Academy for Educational Development and Innovation (AEDI)"
       },
       zh: {
         langLabel: "English",
@@ -388,8 +334,8 @@
         programme: "科學與機器人教育文學碩士課程 [MA(SRE)]",
         university: "香港教育大學",
         devPrefix: "開發者：",
-        academy: "教育發展與創新學院 (AEDI)",
-        hint: "✨ 請從上方彩色導覽列選擇任一模擬器，立即展開互動科學探究之旅。"
+        devName: "楊仲堯博士",
+        academy: "教育發展與創新學院 (AEDI)"
       }
     };
 
@@ -403,8 +349,8 @@
       document.getElementById("programmeTitle").textContent = t.programme;
       document.getElementById("universityName").textContent = t.university;
       document.getElementById("devPrefix").textContent = t.devPrefix;
+      document.getElementById("devName").textContent = t.devName;
       document.getElementById("academyName").textContent = t.academy;
-      document.getElementById("hintBar").textContent = t.hint;
 
       document.querySelectorAll(".pillar-tag").forEach(el => {
         el.textContent = el.getAttribute(`data-${lang}`);
