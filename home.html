@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home | MA(SRE) Science Simulation Hub</title>
+  <style>
+    :root {
+      --bg-deep: #060d1f;
+      --bg-mid: #0d1d3a;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      font-family: "Segoe UI", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #162d59 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+    }
+
+    /* Theme-Aligned Blueprint / Circuit Grid Wallpaper */
+    .wallpaper-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        radial-gradient(circle at 80% 15%, rgba(129, 140, 248, 0.18) 0%, transparent 40%),
+        radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.14) 0%, transparent 45%);
+      background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Animated Ambient Orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 320px;
+      height: 320px;
+      background: #2563eb;
+      top: -80px;
+      left: -60px;
+    }
+
+    .orb-2 {
+      width: 280px;
+      height: 280px;
+      background: #7c3aed;
+      bottom: -70px;
+      right: -50px;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: 200px;
+      height: 200px;
+      background: #059669;
+      bottom: 20%;
+      left: 12%;
+      opacity: 0.25;
+      animation-delay: -9s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -22px) scale(1.08); }
+    }
+
+    /* Interactive Particle Network Canvas */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Top Right Language Button */
+    .lang-btn {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(10px);
+      color: #e0f2fe;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .lang-btn:hover {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #7dd3fc;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.3);
+    }
+
+    /* Main Glassmorphic Welcome Card */
+    .hero-card {
+      position: relative;
+      z-index: 10;
+      max-width: 860px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 26px;
+      padding: 42px 40px;
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      text-align: center;
+      animation: cardEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes cardEnter {
+      from {
+        opacity: 0;
+        transform: translateY(22px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Decorative Top Icons */
+    .theme-icons {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .icon-chip {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .icon-chip:hover {
+      transform: translateY(-4px) rotate(6deg);
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 6px 16px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .programme-title {
+      font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.3;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 45%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .university-name {
+      font-size: clamp(1.05rem, 2vw, 1.3rem);
+      font-weight: 600;
+      color: var(--accent-emerald);
+      letter-spacing: 0.4px;
+      margin-bottom: 24px;
+    }
+
+    /* Thematic Learning Pills */
+    .pillars {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .pillar-tag {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-sub);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 6px 13px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .pillar-tag:hover {
+      background: rgba(129, 140, 248, 0.2);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #ffffff;
+      transform: translateY(-2px);
+    }
+
+    .divider {
+      height: 1px;
+      width: 75%;
+      margin: 0 auto 24px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+    }
+
+    /* Developer & Academy Attribution */
+    .attribution {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dev-line {
+      font-size: 1.02rem;
+      color: var(--text-sub);
+    }
+
+    .dev-name {
+      color: var(--accent-amber);
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .academy-line {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .hint-bar {
+      margin-top: 22px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    @media (max-width: 600px) {
+      .hero-card {
+        padding: 32px 22px;
+      }
+      .lang-btn {
+        top: 12px;
+        right: 12px;
+        padding: 6px 12px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wallpaper-grid"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Language Toggle at Top Right Corner -->
+  <button class="lang-btn" id="langBtn" type="button" onclick="toggleLanguage()">
+    <span>🌐</span>
+    <span id="langLabel">繁體中文</span>
+  </button>
+
+  <!-- Main Content Card -->
+  <section class="hero-card">
+    <div class="theme-icons">
+      <div class="icon-chip" title="Robotics & Mechanics">⚙️</div>
+      <div class="icon-chip" title="3D Spatial Thinking">🧊</div>
+      <div class="icon-chip" title="Physics Inquiry">🧪</div>
+      <div class="icon-chip" title="Astronomy">🌒</div>
+      <div class="icon-chip" title="Electronics">⚡</div>
+      <div class="icon-chip" title="Drone Logistics">🚁</div>
+    </div>
+
+    <div class="eyebrow" id="eyebrowText">
+      Interactive Simulations Developed as Scaffolding Learning Tools for
+    </div>
+
+    <h1 class="programme-title" id="programmeTitle">
+      The Master of Arts in Science and Robotics Education [MA(SRE)]
+    </h1>
+
+    <div class="university-name" id="universityName">
+      The Education University of Hong Kong
+    </div>
+
+    <div class="pillars" id="pillarsContainer">
+      <span class="pillar-tag" data-en="⚙️ Gear Mechanisms" data-zh="⚙️ 齒輪機械傳動">⚙️ Gear Mechanisms</span>
+      <span class="pillar-tag" data-en="🧊 Spatial Visualization" data-zh="🧊 空間視覺思維">🧊 Spatial Visualization</span>
+      <span class="pillar-tag" data-en="🧪 Scientific Inquiry" data-zh="🧪 科學探究實驗">🧪 Scientific Inquiry</span>
+      <span class="pillar-tag" data-en="🌒 Celestial Mechanics" data-zh="🌒 天文與廿四節氣">🌒 Celestial Mechanics</span>
+      <span class="pillar-tag" data-en="⚡ Circuit Design" data-zh="⚡ 電路設計與分析">⚡ Circuit Design</span>
+      <span class="pillar-tag" data-en="🚁 Autonomous Logistics" data-zh="🚁 無人機智能物流">🚁 Autonomous Logistics</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="attribution">
+      <p class="dev-line">
+        <span id="devPrefix">Developed by </span>
+        <span class="dev-name">Richard Chung Yiu YEUNG</span>
+      </p>
+      <p class="academy-line" id="academyName">
+        Academy for Educational Development and Innovation (AEDI)
+      </p>
+    </div>
+
+    <div class="hint-bar" id="hintBar">
+      ✨ Select any simulation from the colourful navigation bar above to begin exploring.
+    </div>
+  </section>
+
+  <script>
+    let currentLang = "en";
+
+    const translations = {
+      en: {
+        langLabel: "繁體中文",
+        eyebrow: "Interactive Simulations Developed as Scaffolding Learning Tools for",
+        programme: "The Master of Arts in Science and Robotics Education [MA(SRE)]",
+        university: "The Education University of Hong Kong",
+        devPrefix: "Developed by ",
+        academy: "Academy for Educational Development and Innovation (AEDI)",
+        hint: "✨ Select any simulation from the colourful navigation bar above to begin exploring."
+      },
+      zh: {
+        langLabel: "English",
+        eyebrow: "專為以下課程研發的鷹架式互動學習模擬工具",
+        programme: "科學與機器人教育文學碩士課程 [MA(SRE)]",
+        university: "香港教育大學",
+        devPrefix: "開發者：",
+        academy: "教育發展與創新學院 (AEDI)",
+        hint: "✨ 請從上方彩色導覽列選擇任一模擬器，立即展開互動科學探究之旅。"
+      }
+    };
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const t = translations[lang];
+
+      document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
+      document.getElementById("langLabel").textContent = t.langLabel;
+      document.getElementById("eyebrowText").textContent = t.eyebrow;
+      document.getElementById("programmeTitle").textContent = t.programme;
+      document.getElementById("universityName").textContent = t.university;
+      document.getElementById("devPrefix").textContent = t.devPrefix;
+      document.getElementById("academyName").textContent = t.academy;
+      document.getElementById("hintBar").textContent = t.hint;
+
+      document.querySelectorAll(".pillar-tag").forEach(el => {
+        el.textContent = el.getAttribute(`data-${lang}`);
+      });
+    }
+
+    function toggleLanguage() {
+      applyLanguage(currentLang === "en" ? "zh" : "en");
+    }
+
+    // Sync with parent index.html language button if embedded
+    window.addEventListener("message", function (event) {
+      if (event.data && event.data.type === "LANGUAGE_CHANGE") {
+        applyLanguage(event.data.lang === "zh" ? "zh" : "en");
+      }
+    });
+
+    // Subtle Connected-Node Constellation Animation on Canvas
+    const canvas = document.getElementById("bgCanvas");
+    const ctx = canvas.getContext("2d");
+    let width, height, nodes;
+
+    function initCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      const count = Math.min(55, Math.floor((width * height) / 22000));
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 2 + 1.2
+      }));
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        a.x += a.vx;
+        a.y += a.vy;
+
+        if (a.x < 0 || a.x > width) a.vx *= -1;
+        if (a.y < 0 || a.y > height) a.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(125, 211, 252, 0.55)";
+        ctx.fill();
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < 130) {
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 130) * 0.22})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("resize", initCanvas);
+    initCanvas();
+    animate();
+
+    // Basic standalone source-view deterrent
+    document.addEventListener("contextmenu", e => e.preventDefault());
+    document.addEventListener("keydown", e => {
+      const k = e.key ? e.key.toUpperCase() : "";
+      if (
+        e.key === "F12" ||
+        ((e.ctrlKey || e.metaKey) && (k === "U" || k === "S")) ||
+        ((e.ctrlKey || e.metaKey) && (e.shiftKey || e.altKey) && (k === "I" || k === "J" || k === "C"))
+      ) {
+        e.preventDefault();
+      }
+    });
+  </script>
+</body>
+</html>
