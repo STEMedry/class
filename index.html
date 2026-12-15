@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STEM Science Simulation Hub | 科學探究模擬平台</title>
+  <style>
+    :root {
+      --bg-header: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      --text-light: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      font-family: "Segoe UI", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top 1/5 Navigation Bar */
+    .top-nav {
+      height: 20vh;
+      min-height: 110px;
+      width: 100%;
+      background: var(--bg-header);
+      border-bottom: 3px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 10px 20px;
+      gap: 10px;
+      z-index: 10;
+    }
+
+    .header-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-light);
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    /* Language Toggle Button on the Right End */
+    .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(56, 189, 248, 0.6);
+      background: rgba(56, 189, 248, 0.15);
+      color: #e0f2fe;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .lang-btn:hover {
+      background: rgba(56, 189, 248, 0.35);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .lang-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Colourful Interactive Simulation Buttons */
+    .nav-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    }
+
+    .nav-btn {
+      flex: 1 1 auto;
+      min-width: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, filter 0.22s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+    }
+
+    .nav-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 60%);
+      pointer-events: none;
+    }
+
+    .nav-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      filter: brightness(1.1);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .nav-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .nav-btn.active {
+      outline: 3px solid #ffffff;
+      outline-offset: 2px;
+      transform: translateY(-2px);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.4);
+    }
+
+    .nav-btn .icon {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    /* Distinct Vibrant Colour Themes for Each Button */
+    .btn-1 { background: linear-gradient(135deg, #6366f1, #4f46e5); } /* Home - Indigo */
+    .btn-2 { background: linear-gradient(135deg, #f59e0b, #d97706); } /* Gear Train - Amber */
+    .btn-3 { background: linear-gradient(135deg, #ec4899, #be185d); } /* Spatial Test - Pink */
+    .btn-4 { background: linear-gradient(135deg, #10b981, #059669); } /* SI Physics - Emerald */
+    .btn-5 { background: linear-gradient(135deg, #3b82f6, #1d4ed8); } /* Sun-Earth-Moon - Blue */
+    .btn-6 { background: linear-gradient(135deg, #8b5cf6, #6d28d9); } /* Circuit Studio - Violet */
+    .btn-7 { background: linear-gradient(135deg, #ef4444, #b91c1c); } /* Drone Logistics - Red */
+
+    /* Lower 4/5 Content Frame */
+    .sim-container {
+      height: 80vh;
+      width: 100%;
+      background-color: #ffffff;
+      position: relative;
+    }
+
+    #simFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* Toast notification for blocked actions */
+    .security-toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid #ef4444;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 9999;
+    }
+
+    .security-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top 1/5 Navigation Area -->
+  <header class="top-nav">
+    <div class="header-top-row">
+      <div class="brand">
+        <span class="brand-badge">STEM LAB</span>
+        <span class="brand-title" id="brandTitle">Interactive Science Learning Simulations</span>
+      </div>
+      <button class="lang-btn" id="langToggle" type="button" onclick="toggleLanguage()">
+        <span>🌐</span>
+        <span id="langLabel">繁體中文</span>
+      </button>
+    </div>
+
+    <nav class="nav-buttons" id="navButtons">
+      <button class="nav-btn btn-1 active" data-src="home.html" onclick="loadSim(this)">
+        <span class="icon">🏠</span>
+        <span class="label" data-en="Home" data-zh="主頁">Home</span>
+      </button>
+      <button class="nav-btn btn-2" data-src="gear.html" onclick="loadSim(this)">
+        <span class="icon">⚙️</span>
+        <span class="label" data-en="Gear Train Simulator" data-zh="齒輪組模擬器">Gear Train Simulator</span>
+      </button>
+      <button class="nav-btn btn-3" data-src="3D_block.html" onclick="loadSim(this)">
+        <span class="icon">🧊</span>
+        <span class="label" data-en="Spatial Visualization Test" data-zh="空間視覺測驗">Spatial Visualization Test</span>
+      </button>
+      <button class="nav-btn btn-4" data-src="Force_Motion.html" onclick="loadSim(this)">
+        <span class="icon">🧪</span>
+        <span class="label" data-en="SI Physics Lab" data-zh="科學探究物理實驗室">SI Physics Lab</span>
+      </button>
+      <button class="nav-btn btn-5" data-src="Moon_Phase.html" onclick="loadSim(this)">
+        <span class="icon">🌒</span>
+        <span class="label" data-en="Sun-Earth-Moon Simulator" data-zh="日地月與廿四節氣模擬器">Sun-Earth-Moon Simulator</span>
+      </button>
+      <button class="nav-btn btn-6" data-src="circuit.html" onclick="loadSim(this)">
+        <span class="icon">⚡</span>
+        <span class="label" data-en="Circuit Learning Studio" data-zh="電路學習工作室">Circuit Learning Studio</span>
+      </button>
+      <button class="nav-btn btn-7" data-src="lae.html" onclick="loadSim(this)">
+        <span class="icon">🚁</span>
+        <span class="label" data-en="Drone Traffic Logistics" data-zh="無人機交通物流">Drone Traffic Logistics</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Lower 4/5 Simulation Display Area -->
+  <main class="sim-container">
+    <iframe id="simFrame" src="home.html" title="Science Simulation Viewport"></iframe>
+  </main>
+
+  <div class="security-toast" id="securityToast"></div>
+
+  <script>
+    let currentLang = "en";
+    const simFrame = document.getElementById("simFrame");
+    const toast = document.getElementById("securityToast");
+    let toastTimer = null;
+
+    // Load selected simulation into the lower 4/5 iframe
+    function loadSim(button) {
+      const targetSrc = button.getAttribute("data-src");
+      document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.remove("active"));
+      button.classList.add("active");
+      simFrame.src = targetSrc;
+    }
+
+    // Toggle between English and Traditional Chinese
+    function toggleLanguage() {
+      currentLang = currentLang === "en" ? "zh" : "en";
+
+      const brandTitle = document.getElementById("brandTitle");
+      const langLabel = document.getElementById("langLabel");
+
+      if (currentLang === "zh") {
+        brandTitle.textContent = "互動科學探究學習模擬平台";
+        langLabel.textContent = "English";
+        document.documentElement.lang = "zh-Hant";
+      } else {
+        brandTitle.textContent = "Interactive Science Learning Simulations";
+        langLabel.textContent = "繁體中文";
+        document.documentElement.lang = "en";
+      }
+
+      document.querySelectorAll(".nav-btn .label").forEach(span => {
+        span.textContent = span.getAttribute(`data-${currentLang}`);
+      });
+
+      // Notify the embedded page of language change if it listens to postMessage
+      try {
+        simFrame.contentWindow.postMessage({ type: "LANGUAGE_CHANGE", lang: currentLang }, "*");
+      } catch (e) {
+        // Ignore cross-origin errors if any
+      }
+    }
+
+    // Show brief warning when source inspection is attempted
+    function showSecurityWarning() {
+      toast.textContent = currentLang === "zh"
+        ? "🔒 此頁面已啟用保護，禁止檢視原始碼。"
+        : "🔒 Viewing source code is disabled on this page.";
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    // Attach source-code viewing restrictions to a given document
+    function forbidSourceViewing(targetDoc) {
+      if (!targetDoc) return;
+
+      // 1. Disable right-click context menu
+      targetDoc.addEventListener("contextmenu", function (e) {
+        e.preventDefault();
+        showSecurityWarning();
+      });
+
+      // 2. Block DevTools & View-Source keyboard shortcuts
+      targetDoc.addEventListener("keydown", function (e) {
+        const key = e.key ? e.key.toUpperCase() : "";
+        const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+
+        // F12
+        if (e.key === "F12" || e.keyCode === 123) {
+          e.preventDefault();
+          showSecurityWarning();
+          return false;
+        }
+
+        // Ctrl+U / Cmd+U (View Source), Ctrl+S / Cmd+S (Save Page)
+        if (isCtrlOrCmd && (key === "U" || key === "S")) {
+          e.preventDefault();
+          showSecurityWarning();
+          return false;
+        }
+
+        // Ctrl+Shift+I / J / C or Cmd+Option+I / J / C (DevTools)
+        if (isCtrlOrCmd && (e.shiftKey || e.altKey) && (key === "I" || key === "J" || key === "C")) {
+          e.preventDefault();
+          showSecurityWarning();
+          return false;
+        }
+      });
+    }
+
+    // Apply protection to the main index.html
+    forbidSourceViewing(document);
+
+    // Apply protection to each linked page whenever it finishes loading in the iframe
+    simFrame.addEventListener("load", function () {
+      try {
+        const innerDoc = simFrame.contentDocument || simFrame.contentWindow.document;
+        forbidSourceViewing(innerDoc);
+      } catch (err) {
+        // Browsers block script injection if opened via file:// or cross-origin.
+        // Serve all HTML files from the same web server (e.g., localhost / GitHub Pages) for full effect.
+      }
+    });
+  </script>
+</body>
+</html>
