@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Home | MA(SRE) Science Simulation Hub</title>
+  <title>Home | MA(SRE) Robotics & Science Simulation Hub</title>
   <style>
     :root {
-      --bg-deep: #060d1f;
-      --bg-mid: #0d1d3a;
-      --accent-cyan: #38bdf8;
+      --bg-deep: #040914;
+      --bg-mid: #0a1628;
+      --accent-cyan: #00e5ff;
+      --accent-blue: #38bdf8;
       --accent-indigo: #818cf8;
       --accent-emerald: #34d399;
       --accent-amber: #fbbf24;
       --text-main: #f8fafc;
       --text-sub: #cbd5e1;
-      --text-muted: #94a3b8;
     }
 
     * {
@@ -30,7 +30,7 @@
       width: 100%;
       overflow: hidden;
       font-family: "Segoe UI", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 20% 20%, #162d59 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+      background: radial-gradient(circle at 50% 35%, #102544 0%, var(--bg-mid) 55%, var(--bg-deep) 100%);
       color: var(--text-main);
       position: relative;
       display: flex;
@@ -39,64 +39,33 @@
       padding: 16px 20px;
     }
 
-    /* Theme-Aligned Blueprint / Circuit Grid Wallpaper */
+    /* Stronger PCB / Robotics Engineering Grid Wallpaper */
     .wallpaper-grid {
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-        radial-gradient(circle at 80% 15%, rgba(129, 140, 248, 0.18) 0%, transparent 40%),
-        radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.14) 0%, transparent 45%);
-      background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%;
+        linear-gradient(rgba(0, 229, 255, 0.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.13) 1px, transparent 1px),
+        linear-gradient(rgba(56, 189, 248, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.055) 1px, transparent 1px);
+      background-size: 80px 80px, 80px 80px, 20px 20px, 20px 20px;
       pointer-events: none;
       z-index: 0;
     }
 
-    /* Animated Ambient Orbs */
+    /* Ambient Glows */
     .orb {
       position: fixed;
       border-radius: 50%;
-      filter: blur(70px);
-      opacity: 0.45;
+      filter: blur(80px);
+      opacity: 0.36;
       pointer-events: none;
       z-index: 0;
-      animation: floatOrb 14s ease-in-out infinite alternate;
     }
+    .orb-1 { width: 340px; height: 340px; background: #0284c7; top: -90px; left: -70px; }
+    .orb-2 { width: 300px; height: 300px; background: #4f46e5; bottom: -80px; right: -60px; }
 
-    .orb-1 {
-      width: 320px;
-      height: 320px;
-      background: #2563eb;
-      top: -80px;
-      left: -60px;
-    }
-
-    .orb-2 {
-      width: 280px;
-      height: 280px;
-      background: #7c3aed;
-      bottom: -70px;
-      right: -50px;
-      animation-delay: -5s;
-    }
-
-    .orb-3 {
-      width: 200px;
-      height: 200px;
-      background: #059669;
-      bottom: 20%;
-      left: 12%;
-      opacity: 0.25;
-      animation-delay: -9s;
-    }
-
-    @keyframes floatOrb {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(28px, -22px) scale(1.08); }
-    }
-
-    /* Interactive Particle Network Canvas */
+    /* Interactive Telemetry & Data-Packet Canvas */
     #bgCanvas {
       position: fixed;
       inset: 0;
@@ -104,6 +73,82 @@
       height: 100%;
       pointer-events: none;
       z-index: 1;
+    }
+
+    /* Visible Robotics Background Schematics (PCB Traces, Gears & Quadcopter HUD) */
+    .bg-schematics {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .pcb-traces {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.32;
+      color: var(--accent-blue);
+      filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.35));
+    }
+
+    .gear-cluster {
+      position: absolute;
+      bottom: -35px;
+      left: -25px;
+      width: 310px;
+      height: 310px;
+      opacity: 0.38;
+      color: var(--accent-cyan);
+      filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.45));
+    }
+
+    .gear-spin-cw {
+      transform-box: view-box;
+      animation: spinCW 26s linear infinite;
+    }
+
+    .gear-spin-ccw {
+      transform-box: view-box;
+      animation: spinCCW 18s linear infinite;
+    }
+
+    .quad-hud {
+      position: absolute;
+      top: 3%;
+      right: 3%;
+      width: 260px;
+      height: 260px;
+      opacity: 0.38;
+      color: var(--accent-emerald);
+      filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.45));
+      animation: hoverDrone 6s ease-in-out infinite alternate;
+    }
+
+    .hud-ring-spin {
+      transform-box: view-box;
+      transform-origin: 100px 100px;
+      animation: spinCCW 30s linear infinite;
+    }
+
+    .rotor-spin {
+      transform-box: view-box;
+      animation: spinCW 0.9s linear infinite;
+    }
+
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes hoverDrone {
+      0% { transform: translate(0, 0) rotate(-2deg); }
+      100% { transform: translate(-10px, 10px) rotate(2deg); }
     }
 
     /* Top Right Language Button */
@@ -117,129 +162,144 @@
       gap: 8px;
       padding: 8px 16px;
       border-radius: 999px;
-      border: 1.5px solid rgba(56, 189, 248, 0.55);
-      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(0, 229, 255, 0.55);
+      background: rgba(10, 22, 40, 0.8);
       backdrop-filter: blur(10px);
       color: #e0f2fe;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.25s ease;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
     }
 
     .lang-btn:hover {
-      background: rgba(56, 189, 248, 0.25);
-      border-color: #7dd3fc;
+      background: rgba(0, 229, 255, 0.22);
+      border-color: var(--accent-cyan);
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.3);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.4);
     }
 
-    /* Main Glassmorphic Welcome Card */
+    /* Main Robotics HUD Glass Card */
     .hero-card {
       position: relative;
       z-index: 10;
-      max-width: 860px;
+      max-width: 880px;
       width: 100%;
-      background: rgba(15, 23, 42, 0.62);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 26px;
-      padding: clamp(24px, 4vh, 38px) clamp(22px, 4vw, 40px);
+      background: rgba(7, 15, 30, 0.80);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 22px;
+      padding: clamp(22px, 3.6vh, 36px) clamp(20px, 4vw, 40px);
       box-shadow:
-        0 25px 60px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        0 25px 60px rgba(0, 0, 0, 0.6),
+        inset 0 0 28px rgba(0, 229, 255, 0.06);
       text-align: center;
-      animation: cardEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: cardEnter 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
+    /* HUD Corner Brackets */
+    .hud-corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--accent-cyan);
+      border-style: solid;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    .hud-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-top-left-radius: 6px; }
+    .hud-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; border-top-right-radius: 6px; }
+    .hud-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-bottom-left-radius: 6px; }
+    .hud-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-bottom-right-radius: 6px; }
+
     @keyframes cardEnter {
-      from {
-        opacity: 0;
-        transform: translateY(22px) scale(0.98);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .eyebrow {
       display: inline-block;
-      font-size: clamp(0.82rem, 1.3vw, 0.94rem);
+      font-size: clamp(0.8rem, 1.25vw, 0.92rem);
       font-weight: 600;
       letter-spacing: 0.5px;
       color: var(--accent-cyan);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.36);
       padding: 6px 16px;
       border-radius: 999px;
-      margin-bottom: clamp(12px, 2vh, 18px);
+      margin-bottom: clamp(10px, 1.8vh, 16px);
     }
 
     .programme-title {
-      font-size: clamp(1.4rem, 3vw, 2.25rem);
+      font-size: clamp(1.35rem, 2.9vw, 2.2rem);
       font-weight: 800;
-      line-height: 1.28;
-      margin-bottom: clamp(8px, 1.5vh, 12px);
-      background: linear-gradient(135deg, #ffffff 0%, #bae6fd 45%, #c7d2fe 100%);
+      line-height: 1.26;
+      margin-bottom: clamp(6px, 1.2vh, 10px);
+      background: linear-gradient(135deg, #ffffff 0%, #a5f3fc 48%, #c7d2fe 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
 
     .university-name {
-      font-size: clamp(1rem, 1.8vw, 1.28rem);
+      font-size: clamp(0.98rem, 1.7vw, 1.24rem);
       font-weight: 600;
       color: var(--accent-emerald);
       letter-spacing: 0.4px;
-      margin-bottom: clamp(16px, 2.5vh, 24px);
+      margin-bottom: clamp(14px, 2.4vh, 22px);
     }
 
-    /* Thematic Learning Pills */
+    /* Robotics Domain Modules Grid (3x2) */
     .pillars {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 9px;
-      margin-bottom: clamp(18px, 2.8vh, 26px);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      max-width: 760px;
+      margin: 0 auto clamp(16px, 2.6vh, 24px);
     }
 
     .pillar-tag {
-      font-size: clamp(0.76rem, 1.1vw, 0.84rem);
-      font-weight: 500;
-      color: var(--text-sub);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 6px 13px;
-      border-radius: 999px;
-      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: clamp(0.76rem, 1.15vw, 0.86rem);
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(15, 32, 58, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-left: 3px solid var(--accent-cyan);
+      padding: 9px 12px;
+      border-radius: 10px;
+      transition: all 0.22s ease;
     }
 
     .pillar-tag:hover {
-      background: rgba(129, 140, 248, 0.2);
-      border-color: rgba(129, 140, 248, 0.45);
+      background: rgba(0, 229, 255, 0.16);
+      border-color: rgba(0, 229, 255, 0.6);
       color: #ffffff;
       transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 229, 255, 0.2);
     }
 
     .divider {
       height: 1px;
-      width: 75%;
-      margin: 0 auto clamp(16px, 2.5vh, 22px);
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+      width: 78%;
+      margin: 0 auto clamp(14px, 2.2vh, 20px);
+      background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.4), transparent);
     }
 
     /* Developer & Academy Attribution */
     .attribution {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .dev-line {
-      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+      font-size: clamp(0.92rem, 1.45vw, 1.04rem);
       color: var(--text-sub);
     }
 
@@ -250,12 +310,26 @@
     }
 
     .academy-line {
-      font-size: clamp(0.88rem, 1.4vw, 0.98rem);
+      font-size: clamp(0.86rem, 1.35vw, 0.96rem);
       font-weight: 600;
       color: #e2e8f0;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 700px) {
+      .pillars {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .gear-cluster {
+        width: 220px;
+        height: 220px;
+        opacity: 0.28;
+      }
+      .quad-hud {
+        width: 180px;
+        height: 180px;
+        opacity: 0.28;
+      }
       .lang-btn {
         top: 10px;
         right: 10px;
@@ -270,8 +344,95 @@
   <div class="wallpaper-grid"></div>
   <div class="orb orb-1"></div>
   <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
   <canvas id="bgCanvas"></canvas>
+
+  <!-- Visible Robotics Background Schematics -->
+  <div class="bg-schematics" aria-hidden="true">
+    <!-- PCB Circuit Traces Overlay -->
+    <svg class="pcb-traces" viewBox="0 0 1200 800" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.6">
+      <!-- Top-Left Bus Traces -->
+      <path d="M0 100 H140 L190 150 H320" />
+      <path d="M0 124 H125 L175 174 H280" />
+      <path d="M0 148 H110 L160 198 H240" />
+      <circle cx="320" cy="150" r="4.5" fill="currentColor" />
+      <circle cx="280" cy="174" r="4.5" fill="currentColor" />
+      <circle cx="240" cy="198" r="4.5" fill="currentColor" />
+
+      <!-- Bottom-Right Bus Traces -->
+      <path d="M1200 680 H1030 L970 620 H860" />
+      <path d="M1200 706 H1015 L955 646 H890" />
+      <path d="M1200 732 H1000 L940 672 H920" />
+      <circle cx="860" cy="620" r="4.5" fill="currentColor" />
+      <circle cx="890" cy="646" r="4.5" fill="currentColor" />
+      <circle cx="920" cy="672" r="4.5" fill="currentColor" />
+    </svg>
+
+    <!-- Interlocking Wireframe Gear System -->
+    <svg class="gear-cluster" viewBox="0 0 220 220" fill="none" stroke="currentColor" stroke-width="1.8">
+      <!-- Primary Large Gear -->
+      <g class="gear-spin-cw" style="transform-origin: 78px 140px;">
+        <circle cx="78" cy="140" r="44" stroke-dasharray="5 3" />
+        <circle cx="78" cy="140" r="34" stroke-width="2.2" />
+        <circle cx="78" cy="140" r="14" stroke-width="2" />
+        <line x1="78" y1="106" x2="78" y2="126" />
+        <line x1="78" y1="154" x2="78" y2="174" />
+        <line x1="44" y1="140" x2="64" y2="140" />
+        <line x1="92" y1="140" x2="112" y2="140" />
+        <path d="M78 88v10M78 182v10M26 140h10M120 140h10M41 103l7 7M108 170l7 7M41 177l7-7M108 110l7-7M58 92l4 9M94 179l4 9M30 120l9 4M117 156l9 4M30 160l9-4M117 124l9-4M58 188l4-9M94 101l4-9" stroke-width="4.2" stroke-linecap="round"/>
+      </g>
+
+      <!-- Secondary Meshing Gear -->
+      <g class="gear-spin-ccw" style="transform-origin: 146px 96px;">
+        <circle cx="146" cy="96" r="28" stroke-dasharray="4 3" />
+        <circle cx="146" cy="96" r="21" stroke-width="2" />
+        <circle cx="146" cy="96" r="8" stroke-width="1.8" />
+        <path d="M146 62v7M146 123v7M112 96h7M173 96h7M122 72l5 5M165 115l5 5M122 120l5-5M165 77l5-5" stroke-width="3.8" stroke-linecap="round"/>
+      </g>
+
+      <!-- Tertiary Pinion Gear -->
+      <g class="gear-spin-cw" style="transform-origin: 174px 146px;">
+        <circle cx="174" cy="146" r="16" stroke-width="1.8" />
+        <circle cx="174" cy="146" r="6" />
+        <path d="M174 125v5M174 162v5M153 146h5M190 146h5M159 131l4 4M185 157l4 4M159 161l4-4M185 135l4-4" stroke-width="3.2" stroke-linecap="round"/>
+      </g>
+    </svg>
+
+    <!-- Quadcopter & Telemetry HUD Motif -->
+    <svg class="quad-hud" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.8">
+      <!-- Rotating Telemetry Compass Ring -->
+      <g class="hud-ring-spin">
+        <circle cx="100" cy="100" r="88" stroke-dasharray="8 5" stroke-width="1.5" />
+        <circle cx="100" cy="100" r="76" stroke-dasharray="2 8" stroke-width="1.2" />
+        <path d="M100 8v8M100 184v8M8 100h8M184 100h8" stroke-width="2.2" />
+      </g>
+
+      <!-- Center Crosshair -->
+      <path d="M100 82v8M100 110v8M82 100h8M110 100h8" opacity="0.8" />
+
+      <!-- Quadcopter Frame -->
+      <line x1="56" y1="56" x2="144" y2="144" stroke-width="3.2" />
+      <line x1="144" y1="56" x2="56" y2="144" stroke-width="3.2" />
+      <rect x="85" y="85" width="30" height="30" rx="6" fill="rgba(52,211,153,0.16)" stroke-width="2.2" />
+
+      <!-- 4 Spinning Rotors -->
+      <g class="rotor-spin" style="transform-origin: 54px 54px;">
+        <circle cx="54" cy="54" r="22" stroke-dasharray="10 5" stroke-width="1.8" />
+        <line x1="34" y1="54" x2="74" y2="54" stroke-width="2" />
+      </g>
+      <g class="rotor-spin" style="transform-origin: 146px 54px;">
+        <circle cx="146" cy="54" r="22" stroke-dasharray="10 5" stroke-width="1.8" />
+        <line x1="126" y1="54" x2="166" y2="54" stroke-width="2" />
+      </g>
+      <g class="rotor-spin" style="transform-origin: 54px 146px;">
+        <circle cx="54" cy="146" r="22" stroke-dasharray="10 5" stroke-width="1.8" />
+        <line x1="34" y1="146" x2="74" y2="146" stroke-width="2" />
+      </g>
+      <g class="rotor-spin" style="transform-origin: 146px 146px;">
+        <circle cx="146" cy="146" r="22" stroke-dasharray="10 5" stroke-width="1.8" />
+        <line x1="126" y1="146" x2="166" y2="146" stroke-width="2" />
+      </g>
+    </svg>
+  </div>
 
   <!-- Language Toggle at Top Right Corner -->
   <button class="lang-btn" id="langBtn" type="button" onclick="toggleLanguage()">
@@ -281,6 +442,11 @@
 
   <!-- Main Content Card -->
   <section class="hero-card">
+    <span class="hud-corner hud-tl"></span>
+    <span class="hud-corner hud-tr"></span>
+    <span class="hud-corner hud-bl"></span>
+    <span class="hud-corner hud-br"></span>
+
     <div class="eyebrow" id="eyebrowText">
       Interactive Simulations Developed as Scaffolding Learning Tools for
     </div>
@@ -294,12 +460,12 @@
     </div>
 
     <div class="pillars" id="pillarsContainer">
-      <span class="pillar-tag" data-en="⚙️ Gear Mechanisms" data-zh="⚙️ 齒輪機械傳動">⚙️ Gear Mechanisms</span>
-      <span class="pillar-tag" data-en="🧊 Spatial Visualization" data-zh="🧊 空間視覺思維">🧊 Spatial Visualization</span>
-      <span class="pillar-tag" data-en="🧪 Scientific Inquiry" data-zh="🧪 科學探究實驗">🧪 Scientific Inquiry</span>
-      <span class="pillar-tag" data-en="🌒 Celestial Mechanics" data-zh="🌒 天文與廿四節氣">🌒 Celestial Mechanics</span>
-      <span class="pillar-tag" data-en="⚡ Circuit Design" data-zh="⚡ 電路設計與分析">⚡ Circuit Design</span>
-      <span class="pillar-tag" data-en="🚁 Autonomous Logistics" data-zh="🚁 無人機智能物流">🚁 Autonomous Logistics</span>
+      <div class="pillar-tag" data-en="⚙️ Gear Systems" data-zh="⚙️ 齒輪傳動系統">⚙️ Gear Systems</div>
+      <div class="pillar-tag" data-en="💻 Coding Platform" data-zh="💻 互動編程平台">💻 Coding Platform</div>
+      <div class="pillar-tag" data-en="🚁 Quadcopter Systems" data-zh="🚁 四旋翼無人機系統">🚁 Quadcopter Systems</div>
+      <div class="pillar-tag" data-en="📊 Data Analysis" data-zh="📊 數據採集與分析">📊 Data Analysis</div>
+      <div class="pillar-tag" data-en="🧩 Computational Thinking" data-zh="🧩 計算思維訓練">🧩 Computational Thinking</div>
+      <div class="pillar-tag" data-en="🔬 Scientific Inquiry" data-zh="🔬 科學探究實驗">🔬 Scientific Inquiry</div>
     </div>
 
     <div class="divider"></div>
@@ -368,7 +534,7 @@
       }
     });
 
-    // Subtle Connected-Node Constellation Animation on Canvas
+    // Robotics Telemetry & Data-Packet Network Animation
     const canvas = document.getElementById("bgCanvas");
     const ctx = canvas.getContext("2d");
     let width, height, nodes;
@@ -376,13 +542,13 @@
     function initCanvas() {
       width = canvas.width = window.innerWidth;
       height = canvas.height = window.innerHeight;
-      const count = Math.min(55, Math.floor((width * height) / 22000));
+      const count = Math.min(50, Math.floor((width * height) / 24000));
       nodes = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
         vx: (Math.random() - 0.5) * 0.45,
         vy: (Math.random() - 0.5) * 0.45,
-        r: Math.random() * 2 + 1.2
+        r: Math.random() * 1.8 + 1.4
       }));
     }
 
@@ -397,22 +563,18 @@
         if (a.x < 0 || a.x > width) a.vx *= -1;
         if (a.y < 0 || a.y > height) a.vy *= -1;
 
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(125, 211, 252, 0.55)";
-        ctx.fill();
+        ctx.fillStyle = "rgba(0, 229, 255, 0.65)";
+        ctx.fillRect(a.x - a.r, a.y - a.r, a.r * 2, a.r * 2);
 
         for (let j = i + 1; j < nodes.length; j++) {
           const b = nodes[j];
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const dist = Math.hypot(dx, dy);
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
 
-          if (dist < 130) {
+          if (dist < 135) {
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 130) * 0.22})`;
+            ctx.strokeStyle = `rgba(0, 229, 255, ${(1 - dist / 135) * 0.28})`;
             ctx.lineWidth = 1;
             ctx.stroke();
           }
